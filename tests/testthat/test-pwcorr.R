@@ -349,6 +349,7 @@ test_that("weighted correlations retain tiny nonzero variances", {
 })
 
 test_that("native Pearson pairs reproduce the per-pair calculation exactly", {
+  skip_if_r_without_long_double()
   set.seed(20261027)
   x <- c(rnorm(30) * 1e-4 + 1e12, NA, 3, Inf)
   y <- c(rnorm(30), 2, NA, 5)
@@ -389,6 +390,7 @@ test_that("native Pearson pairs reproduce the per-pair calculation exactly", {
 })
 
 test_that("native Spearman pairs reproduce the per-pair calculation exactly", {
+  skip_if_r_without_long_double()
   set.seed(20261027)
   columns <- list(
     x = c(rnorm(20), NA, 1, 1),

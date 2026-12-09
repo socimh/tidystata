@@ -435,6 +435,7 @@ test_that("matrix columns can't give column headers", {
 })
 
 test_that("native group sums follow sum() and cumsum() for missing values", {
+  skip_if_r_without_long_double()
   x <- c(1, NA, 2, 1, NaN, NA, 0 / 0, 1, 1e16, 1, -1e16)
   locs <- list(1:3, 4:6, 7:8, 9:11, integer())
   actual <- group_sum_dbl(x, locs)
@@ -483,6 +484,7 @@ test_that("zero-weight groups keep undefined percentages", {
 })
 
 test_that("many small groups summarise like per-group base statistics", {
+  skip_if_r_without_long_double()
   withr::local_seed(20261020)
   data <- tibble::tibble(
     g = rep(1:30, length.out = 300),

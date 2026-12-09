@@ -502,6 +502,7 @@ test_that("row functions: work with data.table input", {
 # ============================================================================
 
 test_that("row sums and means equal rowSums() and rowMeans() exactly", {
+  skip_if_r_without_long_double()
   df <- data.frame(
     a = c(1e16, NA, Inf, 0.1, -0, NA, 1e308),
     b = c(1, NA, -Inf, 0.2, -0, 3, 1e308),
