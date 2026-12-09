@@ -1,3 +1,8 @@
+# Exhaustive suite: runs locally and in CI, skipped on CRAN to keep the
+# Windows incoming check within its overall time limit. Core behaviour of
+# the same functions stays covered on CRAN by the regular family tests.
+testthat::skip_on_cran()
+
 # Numbered joint-tabulation acceptance cases, independently run for tab and fre.
 # The oracle uses base R row identities and arithmetic, never tidystata internals.
 joint_cases <- list()

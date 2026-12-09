@@ -15,6 +15,8 @@ concurrency:
 jobs:
   test-coverage:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
 
@@ -34,12 +36,21 @@ jobs:
 
       - name: Test coverage
         run: |
-          covr::codecov(
+          coverage <- covr::package_coverage(
             quiet = FALSE,
             clean = FALSE,
             install_path = file.path(normalizePath(Sys.getenv("RUNNER_TEMP"), winslash = "/"), "package")
           )
+          print(coverage)
+          covr::to_cobertura(coverage, filename = "coverage.xml")
         shell: Rscript {0}
+
+      - name: Publish coverage report
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-report
+          path: coverage.xml
+          if-no-files-found: error
 
       - name: Show testthat output
         if: always()
@@ -53,4 +64,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: coverage-test-failures
-          path: ${{ runner.temp }}/package
+          path: |
+            ${{ runner.temp }}/package
+            coverage.xml

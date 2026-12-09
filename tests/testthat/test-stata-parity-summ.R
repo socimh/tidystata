@@ -1,3 +1,8 @@
+# Exhaustive suite: runs locally and in CI, skipped on CRAN to keep the
+# Windows incoming check within its overall time limit. Core behaviour of
+# the same functions stays covered on CRAN by the regular family tests.
+testthat::skip_on_cran()
+
 # summ() and tabstat() against Stata's `summarize, detail` and `_pctile`
 # (data-raw/stata-parity/summ.do).
 input <- stata_fixture("summ-input")

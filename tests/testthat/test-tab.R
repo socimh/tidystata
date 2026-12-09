@@ -332,12 +332,16 @@ test_that("tab: POSIXct with different timezones", {
   df <- tibble::tibble(
     x = c(
       as.POSIXct("2024-01-01 12:00", tz = "UTC"),
-      as.POSIXct("2024-01-01 12:00", tz = "EST"),
+      as.POSIXct("2024-01-01 12:00", tz = "America/New_York"),
       as.POSIXct("2024-01-01 12:00", tz = "UTC")
     )
   )
+  expect_equal(as.numeric(df$x), c(1704110400, 1704128400, 1704110400))
   result <- tab(df, x)
-  expect_true(nrow(result) >= 2)
+  expect_equal(nrow(result), 2L)
+  expect_identical(result$n, c(2L, 1L))
+  expect_equal(as.numeric(result$x), c(1704110400, 1704128400))
+  expect_s3_class(result$x, "POSIXct")
 })
 
 test_that("tab: integer64 class from bit64", {

@@ -4,7 +4,7 @@
 \name{tidystata-package}
 \alias{tidystata}
 \alias{tidystata-package}
-\title{tidystata: Tidy Tools Inspired by 'Stata'}
+\title{tidystata: Data Exploration and Preparation Inspired by 'Stata'}
 \description{
 Stata-inspired tools for frequency tables, summary statistics,
 variable inspection, column selection, row calculations, and binning.

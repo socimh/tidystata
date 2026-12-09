@@ -15,6 +15,14 @@
 
 ## 安装
 
+最简单的安装方式是从 [CRAN](https://CRAN.R-project.org/package=tidystata) 安装稳定版：
+
+``` r
+install.packages("tidystata")
+```
+
+如需安装 GitHub 上的开发版：
+
 ``` r
 # install.packages("pak")
 pak::pak("socimh/tidystata")

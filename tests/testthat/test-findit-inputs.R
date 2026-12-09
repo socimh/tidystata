@@ -1,3 +1,8 @@
+# Exhaustive suite: runs locally and in CI, skipped on CRAN to keep the
+# Windows incoming check within its overall time limit. Core behaviour of
+# the same functions stays covered on CRAN by the regular family tests.
+testthat::skip_on_cran()
+
 test_that("family commands show up to five defaults and offer remaining examples", {
   withr::local_envvar(LANGUAGE = "en")
   for (query in c("tab", "reg", "su", "codebook", "lm")) {
