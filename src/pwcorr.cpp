@@ -176,6 +176,15 @@ struct spearman_scratch {
     std::vector<R_xlen_t> rows;
 };
 
+// GCC fuses a * b + c into one rounding (FMA) by default where the target has
+// it, such as aarch64 (-ffp-contract=fast); the clang pragmas below do not
+// reach GCC. The Spearman beta fit cancels heavily, so keep R's separately
+// rounded operations through spearman_p().
+#if defined(__GNUC__) && !defined(__clang__)
+#pragma GCC push_options
+#pragma GCC optimize("fp-contract=off")
+#endif
+
 // cumsum() of term into out: an extended-precision running sum, rounded at
 // each element.
 void pwcorr_cumsum(const std::vector<double>& term, std::vector<double>& out)
@@ -315,6 +324,10 @@ double spearman_p(const std::vector<double>& cx, const std::vector<double>& cy,
     }
     return pwcorr_min(1, 2 * pwcorr_min(lower, upper));
 }
+
+#if defined(__GNUC__) && !defined(__clang__)
+#pragma GCC pop_options
+#endif
 
 // Ranks, centered ranks and power sums of one column, reused by every pair
 // in which the column has all rows. Power sums are filled on first use.

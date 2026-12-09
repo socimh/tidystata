@@ -483,6 +483,7 @@ summ_cov_register(
   "numeric",
   "cancellation-prone values match base R arithmetic",
   function(api) {
+    skip_if_r_without_long_double()
     x <- c(1e16, 1, -1e16, 2)
     out <- api(tibble::tibble(x = x), .stat = c("mean", "sum", "sd"))
     expect_equal(out$mean, mean(x))

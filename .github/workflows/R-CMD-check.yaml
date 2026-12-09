@@ -32,6 +32,8 @@ jobs:
           - {os: ubuntu-24.04,    r: 'devel', http-user-agent: 'release'}
           - {os: ubuntu-24.04,    r: 'release'}
           - {os: ubuntu-24.04,    r: 'oldrel-1'}
+          # GCC on aarch64 fuses multiply-adds by default, as on CRAN's linux-arm64 check.
+          - {os: ubuntu-24.04-arm, r: 'release'}
           # Keep the legacy R job compatible with its dependency versions.
           - {os: ubuntu-22.04,    r: '4.1', cran: 'https://packagemanager.posit.co/cran/__linux__/jammy/2026-10-28'}
 
@@ -62,3 +64,27 @@ jobs:
       - uses: r-lib/actions/check-r-package@v2
         with:
           upload-snapshots: true
+
+  # CRAN's noLD additional check: R-devel built without long double, where
+  # base R accumulates in double while native kernels keep long double.
+  nold:
+    runs-on: ubuntu-latest
+    name: nold (R-devel without long double)
+    container:
+      image: ghcr.io/r-hub/containers/nold:latest
+
+    env:
+      GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+      NOT_CRAN: "true"
+
+    steps:
+      - uses: r-hub/actions/checkout@v1
+      - uses: r-hub/actions/platform-info@v1
+        with:
+          job-config: '{"name": "nold"}'
+      - uses: r-hub/actions/setup-deps@v1
+        with:
+          job-config: '{"name": "nold"}'
+      - uses: r-hub/actions/run-check@v1
+        with:
+          job-config: '{"name": "nold"}'

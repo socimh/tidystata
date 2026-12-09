@@ -9,4 +9,9 @@
 library(testthat)
 library(tidystata)
 
-test_check("tidystata", stop_on_warning = TRUE)
+# Unexpected warnings fail development and CI runs (NOT_CRAN=true). On CRAN,
+# where the check reporter does not show them, they do not fail the check.
+test_check(
+  "tidystata",
+  stop_on_warning = identical(Sys.getenv("NOT_CRAN"), "true")
+)
