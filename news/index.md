@@ -1,5 +1,16 @@
 # Changelog
 
+## tidystata 0.4.3
+
+- Spearman p-values
+  ([`spearman()`](https://socimh.github.io/tidystata/reference/corr.md),
+  `pwcorr(.method = "spearman")`) no longer differ in the eighth
+  significant digit on platforms where GCC fuses multiply-adds by
+  default, such as Linux on ARM64.
+- Tests that require results identical to base R are skipped when R is
+  built without long double. Unexpected test warnings fail development
+  and CI runs, but no longer fail CRAN’s checks.
+
 ## tidystata 0.4.2
 
 CRAN release: 2026-12-08

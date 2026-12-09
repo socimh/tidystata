@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">tidystata</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.3</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -38,9 +38,14 @@
   <main id="main" class="col-md-9"><div class="page-header">
 
       <h1>Changelog</h1>
-      <small>Source: <a href="https://github.com/socimh/tidystata/blob/v0.4.2/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
+      <small>Source: <a href="https://github.com/socimh/tidystata/blob/master/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.4.3" id="tidystata-043">tidystata 0.4.3<a class="anchor" aria-label="anchor" href="#tidystata-043"></a></h2>
+<ul><li>Spearman p-values (<code><a href="../reference/corr.html">spearman()</a></code>, <code>pwcorr(.method = "spearman")</code>) no longer differ in the eighth significant digit on platforms where GCC fuses multiply-adds by default, such as Linux on ARM64.</li>
+<li>Tests that require results identical to base R are skipped when R is built without long double. Unexpected test warnings fail development and CI runs, but no longer fail CRAN’s checks.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.4.2" id="tidystata-042">tidystata 0.4.2<a class="anchor" aria-label="anchor" href="#tidystata-042"></a></h2><p class="text-muted">CRAN release: 2026-12-08</p>
 <ul><li>Clarified the package title and description for CRAN resubmission.</li>
