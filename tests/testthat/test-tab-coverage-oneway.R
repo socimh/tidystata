@@ -1,3 +1,8 @@
+# Exhaustive suite: runs locally and in CI, skipped on CRAN to keep the
+# Windows incoming check within its overall time limit. Core behaviour of
+# the same functions stays covered on CRAN by the regular family tests.
+testthat::skip_on_cran()
+
 # Independent one-way acceptance: each numbered case runs for both exports.
 # The oracle counts original values with base match/tabulate, not tidystata helpers.
 oneway_cases <- list()

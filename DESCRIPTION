@@ -1,12 +1,11 @@
 Package: tidystata
-Title: Tidy Tools Inspired by 'Stata'
-Version: 0.4.1
+Title: Data Exploration and Preparation Inspired by 'Stata'
+Version: 0.4.2
 Authors@R: 
     person("Minghong", "Shen", , "mhshenaa@connect.ust.hk", role = c("aut", "cre", "cph"))
-Description: Tools inspired by 'Stata' for exploring and preparing data in R.
-    Provides frequency tables, summary statistics, variable inspection,
-    column selection, row calculations, and binning with 'tidyverse'-style
-    interfaces and support for labelled data.
+Description: Provides frequency tables, summary statistics, variable inspection,
+    column selection, row calculations, and binning inspired by 'Stata'.
+    Uses 'tidyverse'-style interfaces and supports labelled data.
 License: MIT + file LICENSE
 URL: https://github.com/socimh/tidystata, https://socimh.github.io/tidystata/
 BugReports: https://github.com/socimh/tidystata/issues

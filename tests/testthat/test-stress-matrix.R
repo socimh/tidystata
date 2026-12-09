@@ -1,3 +1,8 @@
+# Exhaustive suite: runs locally and in CI, skipped on CRAN to keep the
+# Windows incoming check within its overall time limit. Core behaviour of
+# the same functions stays covered on CRAN by the regular family tests.
+testthat::skip_on_cran()
+
 # Every registered export meets the same contract on every adversarial column
 # class, container and shape: it returns or fails with a package-level error,
 # emits no leaked base-R/vctrs condition, leaves its input unchanged and, for

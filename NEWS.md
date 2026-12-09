@@ -1,3 +1,11 @@
+# tidystata 0.4.2
+
+* Clarified the package title and description for CRAN resubmission.
+* `findit()` help uses `\donttest{}` with an interactive guard for editor and
+  clipboard examples.
+* Exhaustive coverage, stress and catalogue test suites are skipped on CRAN to
+  shorten check time; they still run in development and CI.
+
 # tidystata 0.4.1
 
 * Shorter, task-focused help, with editor and clipboard lookup guidance under

@@ -1,3 +1,8 @@
+# Exhaustive suite: runs locally and in CI, skipped on CRAN to keep the
+# Windows incoming check within its overall time limit. Core behaviour of
+# the same functions stays covered on CRAN by the regular family tests.
+testthat::skip_on_cran()
+
 # Independent public-contract cases: the oracle counts integer category codes
 # with base R table(), never tidystata's counting or margin helpers.
 cross_cases <- list()
