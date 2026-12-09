@@ -47,6 +47,9 @@ jobs:
         run: cp .github/diag/testthat-diagnostic.R tests/testthat.R
 
       - name: Build and check in CRAN mode
+        # setup-r exports NOT_CRAN=true for the job; force CRAN mode here.
+        env:
+          NOT_CRAN: "false"
         run: |
           R CMD build --no-build-vignettes --no-manual .
           R CMD check --no-manual --ignore-vignettes tidystata_*.tar.gz || true
