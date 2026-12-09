@@ -28,9 +28,10 @@ jobs:
         config:
           - {os: macos-latest,   r: 'release'}
           - {os: windows-latest, r: 'release'}
-          - {os: ubuntu-latest,   r: 'devel', http-user-agent: 'release'}
-          - {os: ubuntu-latest,   r: 'release'}
-          - {os: ubuntu-latest,   r: 'oldrel-1'}
+          # Retain the tested GCC 13 toolchain after ubuntu-latest moved to GCC 15.
+          - {os: ubuntu-24.04,    r: 'devel', http-user-agent: 'release'}
+          - {os: ubuntu-24.04,    r: 'release'}
+          - {os: ubuntu-24.04,    r: 'oldrel-1'}
           # Keep the legacy R job compatible with its dependency versions.
           - {os: ubuntu-22.04,    r: '4.1', cran: 'https://packagemanager.posit.co/cran/__linux__/jammy/2026-10-28'}
 
