@@ -7,7 +7,7 @@
 ## Citation
 
 Source:
-[`DESCRIPTION`](https://github.com/socimh/tidystata/blob/master/DESCRIPTION)
+[`DESCRIPTION`](https://github.com/socimh/tidystata/blob/v0.4.2/DESCRIPTION)
 
 Shen M (2026). *tidystata: Data Exploration and Preparation Inspired by
 'Stata'*. R package version 0.4.2,
