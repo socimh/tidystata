@@ -1,6 +1,6 @@
 Package: tidystata
 Title: Data Exploration and Preparation Inspired by 'Stata'
-Version: 0.4.2
+Version: 0.4.3
 Authors@R: 
     person("Minghong", "Shen", , "mhshenaa@connect.ust.hk", role = c("aut", "cre", "cph"))
 Description: Provides frequency tables, summary statistics, variable inspection,
