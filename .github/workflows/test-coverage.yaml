@@ -17,7 +17,6 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      id-token: write
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
 
@@ -46,13 +45,12 @@ jobs:
           covr::to_cobertura(coverage, filename = "coverage.xml")
         shell: Rscript {0}
 
-      - name: Upload coverage to Codecov
-        uses: codecov/codecov-action@v5
+      - name: Publish coverage report
+        uses: actions/upload-artifact@v4
         with:
-          use_oidc: true
-          files: coverage.xml
-          disable_search: true
-          fail_ci_if_error: true
+          name: coverage-report
+          path: coverage.xml
+          if-no-files-found: error
 
       - name: Show testthat output
         if: always()
