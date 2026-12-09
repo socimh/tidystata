@@ -11,6 +11,16 @@ plotting.
 
 ## Installation
 
+The easiest way to install the stable release is from
+[CRAN](https://CRAN.R-project.org/package=tidystata):
+
+``` r
+
+install.packages("tidystata")
+```
+
+For the development version from GitHub:
+
 ``` r
 
 # install.packages("pak")

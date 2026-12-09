@@ -9,13 +9,14 @@
 Source:
 [`DESCRIPTION`](https://github.com/socimh/tidystata/blob/master/DESCRIPTION)
 
-Shen M (2026). *tidystata: Tidy Tools Inspired by 'Stata'*. R package
-version 0.4.1, <https://github.com/socimh/tidystata>.
+Shen M (2026). *tidystata: Data Exploration and Preparation Inspired by
+'Stata'*. R package version 0.4.2,
+<https://github.com/socimh/tidystata>.
 
     @Manual{,
-      title = {tidystata: Tidy Tools Inspired by 'Stata'},
+      title = {tidystata: Data Exploration and Preparation Inspired by 'Stata'},
       author = {Minghong Shen},
       year = {2026},
-      note = {R package version 0.4.1},
+      note = {R package version 0.4.2},
       url = {https://github.com/socimh/tidystata},
     }

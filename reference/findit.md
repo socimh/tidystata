@@ -219,11 +219,13 @@ entries |>
 #> 
 #> # 143 more relevant examples. To see them all: findit() |> print(n = Inf)
 
-if (FALSE) { # \dontrun{
-# Highlight tab sex region, row in the source editor, then run:
-findit_selection()
+# \donttest{
+if (interactive()) {
+  # Highlight tab sex region, row in the source editor, then run:
+  findit_selection()
 
-# Copy tab sex region, row to the clipboard, then run:
-findit_clip()
-} # }
+  # Copy tab sex region, row to the clipboard, then run:
+  findit_clip()
+}
+# }
 ```

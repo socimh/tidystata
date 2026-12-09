@@ -1,4 +1,4 @@
-# tidystata: Tidy Tools Inspired by 'Stata'
+# tidystata: Data Exploration and Preparation Inspired by 'Stata'
 
 Stata-inspired tools for frequency tables, summary statistics, variable
 inspection, column selection, row calculations, and binning. Use
