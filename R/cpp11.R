@@ -20,8 +20,8 @@ group_unique_id <- function(ids, locs) {
   .Call(`_tidystata_group_unique_id`, ids, locs)
 }
 
-weights_complete <- function(weights) {
-  .Call(`_tidystata_weights_complete`, weights)
+weights_status <- function(weights, frequency) {
+  .Call(`_tidystata_weights_status`, weights, frequency)
 }
 
 group_weighted_summary_dbl <- function(x, weights, locs, analytic, grouped, statistics, probs, quantile_index) {
@@ -144,8 +144,8 @@ row_sum_dbl <- function(tb, na_rm, extended) {
   .Call(`_tidystata_row_sum_dbl`, tb, na_rm, extended)
 }
 
-row_mean_dbl <- function(tb, na_rm, extended) {
-  .Call(`_tidystata_row_mean_dbl`, tb, na_rm, extended)
+row_mean_dbl <- function(tb, na_rm, extended, minimum) {
+  .Call(`_tidystata_row_mean_dbl`, tb, na_rm, extended, minimum)
 }
 
 row_na_count <- function(tb, masks) {

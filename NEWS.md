@@ -1,13 +1,31 @@
 # tidystata 0.5.0
 
+This version is under development.
+
+* `spearman()` reduces selection and result construction overhead for
+  ungrouped numeric data, especially for a single pair of variables.
+
+* Grouped means reuse compact keys and avoid unnecessary row buffers.
+  Numeric summaries can skip a full missingness scan when an early
+  observation is present, even if the first value is missing.
+
+* `tab()` and `tab1()` reduce overhead for small integer tables.
+  `misstable()` scans numeric columns directly for grouped counts, and
+  `duplicates_report()` counts unsorted integer key pairs directly when
+  their ranges are compact.
+
+* `row_mean()` accepts `.min_n` to require a minimum number of observed
+  items. For example, `row_mean(items, .min_n = 3)` returns a missing score
+  for rows with fewer than three answers. The default remains one answer.
+
 ## Comparability with Stata
 
-* A reproducible comparison against StataNow 19.5 covers summary statistics,
+* A comparison against StataNow 19.5 covers summary statistics,
   correlations, tables, recoding, merges and panel operations. The randomized
-  runs checked more than 6.7 million values, including individual rows and
+  runs checked 6,774,630 values across 150 datasets, including individual rows and
   missing positions. Continuous results agreed within 1e-12 times
-  the larger of 1 and the absolute Stata value. All 954 p-value comparisons
-  agreed on significance at 0.05.
+  the larger of 1 and the absolute Stata value. All 1,094 p-value comparisons
+  agreed on whether the p-value was below 0.05.
 * Pearson tests on three nearly collinear observations now follow Stata's
   covariance rounding. Spearman tests round intermediate rank sums as Stata
   does, improving agreement for larger samples and sparse ties. Warnings
@@ -15,6 +33,9 @@
 
 ## Correctness fixes
 
+* Grouped cross-tabs give each table a distinct name, including when a key
+  contains both the text `"NA"` and missing values. Frequency ordering
+  places groups with empty-string keys after groups with complete keys.
 * Declared frequency levels preserve observed tagged missing categories and
   counts. Empty strings sort consistently across grouping types. Cross-tabs
   distinguish literal `"NA"` from missing column categories, and stacked

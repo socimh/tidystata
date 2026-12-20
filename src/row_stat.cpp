@@ -82,7 +82,7 @@ writable::doubles row_extreme(list tb, bool maximum)
 // Like base R, accumulate in column order using the precision configured
 // for this R build, without first copying the columns into a matrix.
 template <typename Accumulator>
-writable::doubles row_total(list tb, bool average, bool na_rm)
+writable::doubles row_total(list tb, bool average, bool na_rm, size_t minimum)
 {
     row_data data = row_columns(tb);
     R_xlen_t nrow = data.nrow;
@@ -107,7 +107,7 @@ writable::doubles row_total(list tb, bool average, bool na_rm)
                 sum += x == NA_INTEGER ? 0 : x;
                 count += x != NA_INTEGER;
             }
-            result[i] = row_defined(count, average ? 1 : 0, na_rm, data.columns.size())
+            result[i] = row_defined(count, minimum, na_rm, data.columns.size())
                 ? static_cast<double>(average ? static_cast<Accumulator>(sum) / count : sum)
                 : NA_REAL;
         }
@@ -124,7 +124,6 @@ writable::doubles row_total(list tb, bool average, bool na_rm)
     }
     writable::doubles out(nrow);
     double* result = REAL(out);
-    size_t minimum = average ? 1 : 0;
     for (R_xlen_t i = 0; i < nrow; ++i) {
         result[i] = row_defined(observed[i], minimum, na_rm, data.columns.size())
             ? static_cast<double>(average ? total[i] / observed[i] : total[i])
@@ -135,14 +134,14 @@ writable::doubles row_total(list tb, bool average, bool na_rm)
 
 [[cpp11::register]] writable::doubles row_sum_dbl(list tb, bool na_rm, bool extended)
 {
-    return extended ? row_total<long double>(tb, false, na_rm) :
-        row_total<double>(tb, false, na_rm);
+    return extended ? row_total<long double>(tb, false, na_rm, 0) :
+        row_total<double>(tb, false, na_rm, 0);
 }
 
-[[cpp11::register]] writable::doubles row_mean_dbl(list tb, bool na_rm, bool extended)
+[[cpp11::register]] writable::doubles row_mean_dbl(list tb, bool na_rm, bool extended, int minimum)
 {
-    return extended ? row_total<long double>(tb, true, na_rm) :
-        row_total<double>(tb, true, na_rm);
+    return extended ? row_total<long double>(tb, true, na_rm, minimum) :
+        row_total<double>(tb, true, na_rm, minimum);
 }
 
 // Number of missing values in each row. Columns flagged in `masks` are

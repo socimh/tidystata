@@ -117,8 +117,9 @@ group; missing categories remain last. Defaults to \code{FALSE}.}
 
 \item{.group_order}{Order group blocks by \code{"keys"} (default) or decreasing
 \code{"frequency"} (weighted totals when weights are supplied). Groups with
-any missing key follow complete-key groups; within each set, frequency
-ties follow key order. Does not change category order within groups.}
+any missing key, including an empty string, follow complete-key groups.
+Within each set, frequency ties follow key order. Does not change
+category order within groups.}
 
 \item{.total}{If \code{TRUE}, add totals, as in the corresponding \code{fre()} family
 function. Defaults to \code{FALSE} for \code{tab()}, \code{tab1()}, and \code{tab2()}; the
@@ -280,8 +281,10 @@ marginal total row and column. \code{fre()} and \code{fre1()} display value labe
 headers. \code{tab()} and \code{tab1()} retain underlying category codes and types. Totals
 may convert a category column to character or introduce a \code{total} label column.
 Distinct category codes remain separate even if their labels coincide.
-When a column contains the text \code{"NA"}, cross-tabs use \code{"<missing>"}
-for ordinary missing values, with a numeric suffix if needed.
+When a column or grouping key contains the text \code{"NA"}, cross-tabs use
+\code{"<missing>"} for ordinary missing values in that column's headers or
+group names, with a numeric suffix if needed. If different groups still
+have identical display names, later names receive a numbered suffix.
 Stacked frequency tables display tags such as \code{.a} when values are
 converted to text.
 

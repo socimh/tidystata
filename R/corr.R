@@ -218,6 +218,27 @@ spearman <- function(
   .adjust = c("none", "bonferroni", "sidak")
 ) {
   check_bool(.pairwise)
+  # Bare numeric selections need neither a data mask nor a grouping table.
+  if (missing(.by) && missing(.adjust) && is.data.frame(.data)) {
+    selection <- aggregation_selection(
+      .data,
+      rlang::quo(NULL),
+      substitute(list(...))
+    )
+    if (length(selection$vars) >= 2L && !"variable" %in% selection$vars) {
+      columns <- unclass(.data)[selection$vars]
+      if (
+        all(vapply(
+          columns,
+          function(x) row_plain_numeric(x) && is.null(dim(x)),
+          logical(1)
+        ))
+      ) {
+        check_bool(.wide)
+        return(spearman_ungrouped(columns, !.pairwise, .wide, "none"))
+      }
+    }
+  }
   pwcorr_data(
     .data,
     ...,
@@ -309,6 +330,13 @@ pwcorr_data <- function(
     )
   }
 
+  if (
+    .method == "spearman" &&
+      !length(group_vars) &&
+      !any(vapply(values, is.object, logical(1)))
+  ) {
+    return(spearman_ungrouped(values, .listwise, .wide, .adjust))
+  }
   shared <- .listwise &&
     !.wide &&
     is.null(weights) &&
@@ -371,6 +399,18 @@ pwcorr_data <- function(
     return(dplyr::bind_cols(groups$keys, empty[0L, ]))
   }
   vctrs::vec_rbind(!!!out)
+}
+
+spearman_ungrouped <- function(columns, listwise, wide, adjust) {
+  # For one pair the native kernel already uses the common complete sample.
+  if (listwise && length(columns) > 2L) {
+    complete <- Reduce(`&`, lapply(columns, Negate(is.na)))
+    columns <- lapply(columns, `[`, complete)
+  }
+  if (wide) {
+    return(pwcorr_wide(columns, NULL, "spearman", "frequency"))
+  }
+  pwcorr_long(columns, NULL, "spearman", "frequency", adjust)
 }
 
 # Numeric versions of the correlated columns. Unselected non-numeric columns
@@ -702,7 +742,11 @@ pwcorr_long <- function(
   p_value = TRUE
 ) {
   variables <- names(columns)
-  pairs <- utils::combn(length(variables), 2L)
+  pairs <- if (length(variables) == 2L) {
+    matrix(1:2, nrow = 2L)
+  } else {
+    utils::combn(length(variables), 2L)
+  }
   if (method == "pearson") {
     results <- pwcorr_pearson_results(columns, w, weight_type, pairs, shared)
     p <- if (p_value) pwcorr_pearson_p(results$r, results$n) else NULL
@@ -726,13 +770,16 @@ pwcorr_long <- function(
     bonferroni = pmin(1, k * p),
     sidak = pmin(1, -expm1(k * log1p(-p)))
   )
-  tibble::tibble(
+  out <- list(
     var1 = variables[pairs[1L, ]],
     var2 = variables[pairs[2L, ]],
     r = r,
-    n = n,
-    p = p
+    n = n
   )
+  if (!is.null(p)) {
+    out$p <- p
+  }
+  tibble::new_tibble(out)
 }
 
 pwcorr_pearson_results <- function(
@@ -798,6 +845,11 @@ pwcorr_pearson_p <- function(r, n) {
 pwcorr_wide <- function(columns, w, method, weight_type) {
   variables <- names(columns)
   size <- length(variables)
+  if (size == 2L && method == "spearman") {
+    rho <- pwcorr_spearman(unname(columns))$r
+    triangle <- stats::setNames(list(c(1, rho), c(NA_real_, 1)), variables)
+    return(tibble::new_tibble(c(list(variable = variables), triangle)))
+  }
   matrix <- matrix(NA_real_, size, size)
   diag(matrix) <- 1
   if (size > 1L) {

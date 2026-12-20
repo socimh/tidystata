@@ -1,5 +1,5 @@
 # Inspect syntax without evaluating expressions or injected selections.
-aggregation_selection <- function(data, by, dots) {
+aggregation_selection <- function(data, by, dots, multi = FALSE) {
   if (identical(class(data), "data.frame") && length(attributes(data)) > 3L) {
     return(NULL)
   }
@@ -21,10 +21,24 @@ aggregation_selection <- function(data, by, dots) {
   group <- character()
   if (!rlang::quo_is_null(by)) {
     key <- rlang::quo_get_expr(by)
-    if (!is.symbol(key) || !as.character(key) %in% columns) {
+    if (multi && is.call(key) && identical(key[[1L]], quote(c))) {
+      keys <- as.list(key)[-1L]
+      if (
+        !length(keys) ||
+          !is.null(names(keys)) ||
+          !all(vapply(keys, is.symbol, logical(1)))
+      ) {
+        return(NULL)
+      }
+      group <- as.character(keys)
+    } else if (is.symbol(key)) {
+      group <- as.character(key)
+    } else {
       return(NULL)
     }
-    group <- as.character(key)
+    if (anyDuplicated(group) || !all(group %in% columns)) {
+      return(NULL)
+    }
   }
   args <- as.list(dots)[-1L]
   if (!is.null(names(args)) || !all(vapply(args, is.symbol, logical(1)))) {
@@ -125,8 +139,8 @@ aggregation_counts <- function(data, weights) {
       }
     }
   }
-  compact <- nrow(data) >= 100000L &&
-    ncol(data) == 2L &&
+  compact <- ncol(data) == 2L &&
+    (nrow(data) >= 100000L || all(vapply(data, is.integer, logical(1)))) &&
     all(vapply(
       data,
       function(x) {

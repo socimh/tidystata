@@ -54,7 +54,8 @@ summ_metadata <- function(data, keep_all) {
     defer_mask <- is.null(attributes(var)) &&
       typeof(var) %in% c("double", "integer", "logical") &&
       length(var) > 0L &&
-      !is.na(var[[1L]])
+      (!is.na(var[[1L]]) ||
+        !all(is.na(var[seq_len(min(16L, length(var)))])))
     list(
       type = type,
       unit = if (retained) var_unit(var) else NA_character_,
@@ -123,6 +124,9 @@ summ_check_metadata <- function(
 }
 
 summ_stat_names <- function(stat, call = rlang::caller_env()) {
+  if (identical(stat, "mean")) {
+    return(c(mean = "mean"))
+  }
   if (length(stat) == 0L) {
     return(stats::setNames(character(), character()))
   }
@@ -618,7 +622,7 @@ summ_list <- function(
       (length(group_vars) > 1L &&
         nrow(.data) >= 10000L &&
         is.null(weights) &&
-        "sd" %in% .stat)) &&
+        ("sd" %in% .stat || identical(.stat, "mean")))) &&
       (is.null(weights) || identical(.stat, "mean")) &&
       is.null(names(.stat)) &&
       ((!length(.stat) && !.detail) ||

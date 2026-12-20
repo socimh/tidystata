@@ -143,3 +143,45 @@ test_that("empty strings display first and enter missing subtotals", {
     expect_equal(out$n[category %in% "Missing Total"], 3)
   }
 })
+
+test_that("grouped cross-tabs distinguish literal NA from missing keys", {
+  d <- data.frame(
+    g = c("NA", NA, "<missing>", "NA", NA),
+    a = c(1, 1, 2, 2, 2),
+    b = c(1, 0, 0, 1, 0)
+  )
+  for (fun in list(tab2, fre2)) {
+    out <- fun(d, a, b, .by = g)
+    expect_setequal(names(out), c("g = NA", "g = <missing>", "g = <missing>1"))
+    expect_identical(out[["g = NA"]], fun(d[d$g %in% "NA", ], a, b))
+    expect_identical(out[["g = <missing>1"]], fun(d[is.na(d$g), ], a, b))
+  }
+
+  d <- data.frame(
+    g = c("a, h = b", "a"),
+    h = c("c", "b, h = c"),
+    a = 1:2,
+    b = 1
+  )
+  out <- tab2(d, a, b, .by = c(g, h))
+  expect_length(out, 2L)
+  expect_identical(anyDuplicated(names(out)), 0L)
+})
+
+test_that("frequency ordering puts incomplete keys after complete keys", {
+  d <- data.frame(
+    g = c("", "a", "", "b", NA),
+    h = 1L,
+    x = 1:5,
+    w = c(3, 1, 3, 2, 4)
+  )
+  for (fun in list(tab, fre)) {
+    out <- fun(d, x, .by = g, .group_order = "frequency")
+    expect_identical(unique(out$g), c("a", "b", "", NA))
+    out <- fun(d, x, .by = c(h, g), .wt = w, .group_order = "frequency")
+    expect_identical(unique(out$g), c("b", "a", "", NA))
+  }
+  d$g <- factor(d$g)
+  out <- tab(d, x, .by = g, .group_order = "frequency")
+  expect_identical(as.character(unique(out$g)), c("a", "b", "", NA))
+})

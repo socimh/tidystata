@@ -125,9 +125,8 @@ misstable <- function(
   } else {
     .data[setdiff(simple$vars, group_vars)]
   }
-  # Unclassed numeric columns can be scanned directly when every selected
-  # variable is required. Keep class-specific missingness in the general path.
-  direct <- .all &&
+  # For grouped counts we can omit complete columns after the native scan.
+  direct <- (.all || (!.patterns && length(group_vars) == 1L)) &&
     length(values) > 0L &&
     length(values) <= 12L &&
     nrow(.data) >= 10000L &&
@@ -161,11 +160,20 @@ misstable <- function(
     compact <- missing_integer_groups(.data[[group_vars]], values, TRUE)
     if (!is.null(compact)) {
       keys <- tibble::new_tibble(stats::setNames(compact[1L], group_vars))
+      counts <- compact[[3L]]
+      if (!.all) {
+        keep <- rowSums(matrix(counts, nrow = length(values))) > 0L
+        if (!any(keep)) {
+          cli::cli_inform("No missing values in the selected variables.")
+        }
+        values <- values[keep]
+        counts <- counts[keep]
+      }
       return(missing_summary_table(
         keys,
         compact[[2L]],
         names(values),
-        compact[[3L]]
+        counts
       ))
     }
   }

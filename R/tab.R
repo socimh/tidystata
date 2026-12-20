@@ -36,8 +36,9 @@
 #'   group; missing categories remain last. Defaults to `FALSE`.
 #' @param .group_order Order group blocks by `"keys"` (default) or decreasing
 #'   `"frequency"` (weighted totals when weights are supplied). Groups with
-#'   any missing key follow complete-key groups; within each set, frequency
-#'   ties follow key order. Does not change category order within groups.
+#'   any missing key, including an empty string, follow complete-key groups.
+#'   Within each set, frequency ties follow key order. Does not change
+#'   category order within groups.
 #' @param .total If `TRUE`, add totals, as in the corresponding `fre()` family
 #'   function. Defaults to `FALSE` for `tab()`, `tab1()`, and `tab2()`; the
 #'   `fre()` family always includes totals.
@@ -166,8 +167,10 @@
 #' headers. `tab()` and `tab1()` retain underlying category codes and types. Totals
 #' may convert a category column to character or introduce a `total` label column.
 #' Distinct category codes remain separate even if their labels coincide.
-#' When a column contains the text `"NA"`, cross-tabs use `"<missing>"`
-#' for ordinary missing values, with a numeric suffix if needed.
+#' When a column or grouping key contains the text `"NA"`, cross-tabs use
+#' `"<missing>"` for ordinary missing values in that column's headers or
+#' group names, with a numeric suffix if needed. If different groups still
+#' have identical display names, later names receive a numbered suffix.
 #' Stacked frequency tables display tags such as `.a` when values are
 #' converted to text.
 #'
@@ -284,7 +287,11 @@ tab <- function(
       .missing = .missing
     ))
   }
-  .group_order <- rlang::arg_match(.group_order)
+  .group_order <- if (missing(.group_order)) {
+    "keys"
+  } else {
+    rlang::arg_match(.group_order)
+  }
   if (!is.data.frame(.data)) {
     .data <- tab_vector_data(.data, ..., .by = {{ .by }})
   }
@@ -304,8 +311,10 @@ tab <- function(
   } else {
     selection$group
   }
-  .data <- dplyr::ungroup(.data)
-  .wt_type <- rlang::arg_match(.wt_type)
+  if (is.null(selection)) {
+    .data <- dplyr::ungroup(.data)
+  }
+  .wt_type <- if (missing(.wt_type)) "frequency" else rlang::arg_match(.wt_type)
   weighted <- weights_prepare(.data, rlang::enquo(.wt), .wt_type)
   .data <- weights_drop_column(
     weighted$data,
@@ -315,6 +324,19 @@ tab <- function(
   )
 
   # Prepare data
+  if (
+    !is.null(selection) &&
+      identical(class(template), class(.data)) &&
+      !.desc &&
+      .drop &&
+      missing(.missing) &&
+      .group_order == "keys" &&
+      .wt_type == "frequency" &&
+      nrow(.data) < 10000L
+  ) {
+    small <- tab_selected_integers(.data, selection, weighted$weights, FALSE)
+    if (!is.null(small)) return(small)
+  }
   .data <- if (!is.null(selection)) {
     .data[c(group_vars, intersect(selection$vars, names(.data)))]
   } else {
@@ -342,7 +364,9 @@ tab <- function(
     include_missing = .missing,
     weight_type = .wt_type
   )
-  out$...any_miss <- NULL
+  if ("...any_miss" %in% names(out)) {
+    out$...any_miss <- NULL
+  }
 
   # Output
   table_restore(out, template)
@@ -382,7 +406,11 @@ tab1 <- function(
       .missing = .missing
     ))
   }
-  .group_order <- rlang::arg_match(.group_order)
+  .group_order <- if (missing(.group_order)) {
+    "keys"
+  } else {
+    rlang::arg_match(.group_order)
+  }
   if (!is.data.frame(.data)) {
     .data <- tab_vector_data(.data, ..., .by = {{ .by }})
   }
@@ -393,12 +421,19 @@ tab1 <- function(
   )
   # Identify group variables
   by <- rlang::enquo(.by)
-  group_vars <- extract_group_var(
-    if (rlang::quo_is_null(by)) .data else dplyr::ungroup(.data),
-    by
-  )
-  .data <- dplyr::ungroup(.data)
-  .wt_type <- rlang::arg_match(.wt_type)
+  selection <- aggregation_selection(.data, by, substitute(list(...)))
+  group_vars <- if (is.null(selection)) {
+    extract_group_var(
+      if (rlang::quo_is_null(by)) .data else dplyr::ungroup(.data),
+      by
+    )
+  } else {
+    selection$group
+  }
+  if (is.null(selection)) {
+    .data <- dplyr::ungroup(.data)
+  }
+  .wt_type <- if (missing(.wt_type)) "frequency" else rlang::arg_match(.wt_type)
   weighted <- weights_prepare(.data, rlang::enquo(.wt), .wt_type)
   .data <- weights_drop_column(
     weighted$data,
@@ -407,10 +442,28 @@ tab1 <- function(
     group_vars
   )
 
-  .type <- rlang::arg_match(.type)
-  keys <- dplyr::select(dplyr::ungroup(.data), tidyselect::all_of(group_vars))
-  values <- tab_prepare_data(.data, ..., group_vars = group_vars)
-  .data <- dplyr::bind_cols(keys, values)
+  .type <- if (missing(.type)) "list" else rlang::arg_match(.type)
+  if (
+    !is.null(selection) &&
+      identical(class(template), class(.data)) &&
+      !.desc &&
+      .drop &&
+      missing(.missing) &&
+      .group_order == "keys" &&
+      .wt_type == "frequency" &&
+      .type == "list" &&
+      nrow(.data) < 10000L
+  ) {
+    small <- tab_selected_integers(.data, selection, weighted$weights, TRUE)
+    if (!is.null(small)) return(small)
+  }
+  if (is.null(selection)) {
+    keys <- dplyr::select(.data, tidyselect::all_of(group_vars))
+    values <- tab_prepare_data(.data, ..., group_vars = group_vars)
+    .data <- dplyr::bind_cols(keys, values)
+  } else {
+    .data <- .data[c(group_vars, intersect(selection$vars, names(.data)))]
+  }
   old_names <- names(.data)
   # Measured names become list names or `variable` values, never columns.
   .data <- tab_rename_reserved(.data, "tab1()", group_vars)
@@ -418,8 +471,12 @@ tab1 <- function(
   check_bool(.missing)
 
   error_call <- rlang::current_env()
+  keys <- .data[group_vars]
   out <- lapply(.data[setdiff(names(.data), group_vars)], function(value) {
-    dplyr::bind_cols(.data[group_vars], tibble::tibble(value = value)) |>
+    result <- tibble::new_tibble(
+      c(as.list(keys), list(value = value)),
+      nrow = nrow(.data)
+    ) |>
       tab_data(
         group_vars,
         .desc,
@@ -429,8 +486,11 @@ tab1 <- function(
         include_missing = .missing,
         weight_type = .wt_type,
         call = error_call
-      ) |>
-      dplyr::select(-"...any_miss")
+      )
+    if ("...any_miss" %in% names(result)) {
+      result$...any_miss <- NULL
+    }
+    result
   })
 
   if (length(out) == 0L && .type[1] == "tibble") {
@@ -646,12 +706,17 @@ tab2_tables <- function(
   out
 }
 
-# "g = a" for one key, "g = a, h = b" for several; missing keys print as NA.
+# Preserve ordinary group names while keeping each table accessible by name.
 tab2_group_labels <- function(keys) {
   parts <- lapply(names(keys), function(name) {
-    paste(name, "=", tab_display(keys[[name]], tostring(decode(keys[[name]]))))
+    x <- keys[[name]]
+    text <- tab_display(x, decode(x))
+    if (anyNA(text) && "NA" %in% text) {
+      text[is.na(text)] <- tab_unused_header("<missing>", text)
+    }
+    paste(name, "=", text)
   })
-  do.call(paste, c(parts, sep = ", "))
+  make.unique(do.call(paste, c(parts, sep = ", ")), sep = " #")
 }
 
 #' @export

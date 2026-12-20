@@ -41,10 +41,10 @@ extern "C" SEXP _tidystata_group_unique_id(SEXP ids, SEXP locs) {
   END_CPP11
 }
 // group_stat.cpp
-bool weights_complete(doubles weights);
-extern "C" SEXP _tidystata_weights_complete(SEXP weights) {
+SEXP weights_status(doubles weights, bool frequency);
+extern "C" SEXP _tidystata_weights_status(SEXP weights, SEXP frequency) {
   BEGIN_CPP11
-    return cpp11::as_sexp(weights_complete(cpp11::as_cpp<cpp11::decay_t<doubles>>(weights)));
+    return cpp11::as_sexp(weights_status(cpp11::as_cpp<cpp11::decay_t<doubles>>(weights), cpp11::as_cpp<cpp11::decay_t<bool>>(frequency)));
   END_CPP11
 }
 // group_stat.cpp
@@ -258,10 +258,10 @@ extern "C" SEXP _tidystata_row_sum_dbl(SEXP tb, SEXP na_rm, SEXP extended) {
   END_CPP11
 }
 // row_stat.cpp
-writable::doubles row_mean_dbl(list tb, bool na_rm, bool extended);
-extern "C" SEXP _tidystata_row_mean_dbl(SEXP tb, SEXP na_rm, SEXP extended) {
+writable::doubles row_mean_dbl(list tb, bool na_rm, bool extended, int minimum);
+extern "C" SEXP _tidystata_row_mean_dbl(SEXP tb, SEXP na_rm, SEXP extended, SEXP minimum) {
   BEGIN_CPP11
-    return cpp11::as_sexp(row_mean_dbl(cpp11::as_cpp<cpp11::decay_t<list>>(tb), cpp11::as_cpp<cpp11::decay_t<bool>>(na_rm), cpp11::as_cpp<cpp11::decay_t<bool>>(extended)));
+    return cpp11::as_sexp(row_mean_dbl(cpp11::as_cpp<cpp11::decay_t<list>>(tb), cpp11::as_cpp<cpp11::decay_t<bool>>(na_rm), cpp11::as_cpp<cpp11::decay_t<bool>>(extended), cpp11::as_cpp<cpp11::decay_t<int>>(minimum)));
   END_CPP11
 }
 // row_stat.cpp
@@ -327,7 +327,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_tidystata_pwcorr_spearman",             (DL_FUNC) &_tidystata_pwcorr_spearman,             1},
     {"_tidystata_recode_apply",                (DL_FUNC) &_tidystata_recode_apply,                4},
     {"_tidystata_row_max_dbl",                 (DL_FUNC) &_tidystata_row_max_dbl,                 1},
-    {"_tidystata_row_mean_dbl",                (DL_FUNC) &_tidystata_row_mean_dbl,                3},
+    {"_tidystata_row_mean_dbl",                (DL_FUNC) &_tidystata_row_mean_dbl,                4},
     {"_tidystata_row_median_dbl",              (DL_FUNC) &_tidystata_row_median_dbl,              2},
     {"_tidystata_row_min_dbl",                 (DL_FUNC) &_tidystata_row_min_dbl,                 1},
     {"_tidystata_row_na_count",                (DL_FUNC) &_tidystata_row_na_count,                2},
@@ -343,7 +343,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_tidystata_tab_count_dense",             (DL_FUNC) &_tidystata_tab_count_dense,             7},
     {"_tidystata_tab_integer_range",           (DL_FUNC) &_tidystata_tab_integer_range,           1},
     {"_tidystata_weighted_integer_means",      (DL_FUNC) &_tidystata_weighted_integer_means,      3},
-    {"_tidystata_weights_complete",            (DL_FUNC) &_tidystata_weights_complete,            1},
+    {"_tidystata_weights_status",              (DL_FUNC) &_tidystata_weights_status,              2},
     {NULL, NULL, 0}
 };
 }

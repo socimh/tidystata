@@ -17,7 +17,15 @@ table_restore <- function(
     }
     return(out)
   }
-  out <- tibble::as_tibble(dplyr::ungroup(out), .name_repair = "minimal")
+  # Fresh tibbles with automatic row names already have the target shape.
+  if (
+    !identical(class(out), c("tbl_df", "tbl", "data.frame")) ||
+      .row_names_info(out) > 0L ||
+      length(attributes(out)) != 3L ||
+      anyNA(names(out))
+  ) {
+    out <- tibble::as_tibble(dplyr::ungroup(out), .name_repair = "minimal")
+  }
   if (type == "auto") {
     if (inherits(template, "data.table")) {
       table_check_data_table(call)

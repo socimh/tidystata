@@ -15,17 +15,25 @@
 
 ## Installation
 
-The easiest way to install the stable release is from [CRAN](https://CRAN.R-project.org/package=tidystata):
+The examples below use **0.5.0, currently in development**. The stable [CRAN release](https://CRAN.R-project.org/package=tidystata) is 0.4.3. Earlier versions can interpret new arguments such as `.missing` and `.min_n` as data columns, which can change the results without a warning.
+
+**Stable release on CRAN**
 
 ``` r
 install.packages("tidystata")
 ```
 
-For the development version from GitHub:
+**Development version on GitHub**
 
 ``` r
 # install.packages("pak")
 pak::pak("socimh/tidystata")
+```
+
+Development builds can share a version number. Before using `.min_n` to score a scale, check that your installed build supports it.
+
+``` r
+stopifnot(".min_n" %in% names(formals(tidystata::row_mean)))
 ```
 
 ## Core functions

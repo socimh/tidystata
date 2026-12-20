@@ -11,15 +11,26 @@ weights_prepare <- function(data, wt, type, call = rlang::caller_env()) {
     return(list(data = data, weights = NULL, column = NULL))
   }
   weights <- rlang::eval_tidy(wt, data)
-  # A clean double column needs neither conversion nor a missing-row mask.
-  complete <- is.double(weights) &&
-    is.null(attributes(weights)) &&
-    length(weights) == nrow(data) &&
-    weights_complete(weights)
+  frequency <- type == "frequency"
+  # Scan plain columns once before allocating any row masks.
+  status <- if (
+    (is.double(weights) || is.integer(weights)) &&
+      is.null(attributes(weights)) &&
+      length(weights) == nrow(data)
+  ) {
+    weights <- as.double(weights)
+    weights_status(weights, frequency)
+  }
+  complete <- !is.null(status)
   if (!complete) {
     weights <- weights_check(weights, nrow(data), ".wt", call = call)
   }
-  if (type == "frequency" && any(weights != floor(weights), na.rm = TRUE)) {
+  fractional <- if (complete) {
+    status[[1L]]
+  } else {
+    frequency && any(weights != floor(weights), na.rm = TRUE)
+  }
+  if (fractional) {
     cli::cli_abort("Frequency weights must be whole numbers.", call = call)
   }
   expr <- rlang::quo_get_expr(wt)
@@ -38,7 +49,8 @@ weights_prepare <- function(data, wt, type, call = rlang::caller_env()) {
     data <- dplyr::dplyr_row_slice(data, which(!missing))
     weights <- weights[!missing]
   }
-  if (any(weights == 0)) {
+  zero <- if (complete) status[[2L]] else any(weights == 0)
+  if (zero) {
     keep <- which(weights > 0)
     data <- dplyr::dplyr_row_slice(data, keep)
     weights <- weights[keep]

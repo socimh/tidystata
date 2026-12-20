@@ -261,7 +261,12 @@ summ <- function(
 
   # Identify group variables
   by <- rlang::enquo(.by)
-  selection <- aggregation_selection(.data, by, substitute(list(...)))
+  selection <- aggregation_selection(
+    .data,
+    by,
+    substitute(list(...)),
+    multi = TRUE
+  )
   group_vars <- if (is.null(selection)) {
     extract_group_var(
       if (rlang::quo_is_null(by)) .data else dplyr::ungroup(.data),
@@ -490,6 +495,30 @@ summ_finalize <- function(
     return(data)
   }
   # Plain numerical blocks are already in measurement order within keys.
+  if (
+    length(group_vars) == 2L &&
+      length(measured_names) == 1L &&
+      is.null(getOption("dplyr.legacy_locale")) &&
+      all(data$type %in% c("dbl", "int", "lgl"))
+  ) {
+    keys <- data[group_vars]
+    if (
+      all(vapply(
+        keys,
+        function(x) {
+          is.null(attributes(x)) && typeof(x) %in% c("integer", "character")
+        },
+        logical(1)
+      ))
+    ) {
+      # Use the same bytewise ordering as arrange() on plain keys.
+      rows <- vctrs::vec_locate_sorted_groups(keys)$loc
+      return(vctrs::vec_slice(
+        data,
+        as.integer(unlist(rows, use.names = FALSE))
+      ))
+    }
+  }
   if (
     length(group_vars) == 1L &&
       is.null(getOption("dplyr.legacy_locale")) &&
