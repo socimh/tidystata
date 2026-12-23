@@ -230,10 +230,11 @@ tab_sample <- function(
   list(data = data, weights = weights)
 }
 
+# Value labels name tagged missings; unlabelled tags display as ".a".
 tab_display <- function(x, text) {
   if (is.double(x) && anyNA(x)) {
     tag <- haven::na_tag(x)
-    tagged <- !is.na(tag)
+    tagged <- !is.na(tag) & is.na(text)
     text[tagged] <- paste0(".", tag[tagged])
   }
   text
@@ -777,7 +778,8 @@ order_tab_groups <- function(
   if (is.null(groups)) {
     groups <- aggregation_groups(data, group_vars)
   }
-  keys <- dplyr::arrange(groups$key, dplyr::across(dplyr::everything()))
+  # Distinct tags and NaN keep separate positions, as in key order.
+  keys <- vctrs::vec_slice(groups$key, stata_key_order(groups$key))
   # Group size is the (weighted) number of observations in the group.
   group_sizes <- if (is.null(weights)) {
     lengths(groups$loc)
@@ -898,7 +900,7 @@ result_to_flextable <- function(
           ~ ifelse(
             is.na(variable),
             NA,
-            replace_missing(decode(.x), "NA")
+            replace_missing(tab_display(.x, decode(.x)), "NA")
           )
         )
       )

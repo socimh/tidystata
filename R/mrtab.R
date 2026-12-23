@@ -139,6 +139,12 @@ mrtab <- function(
     replace(stats$responses, stats$responses == 0, NA_real_) *
     100
   stats$miss_n <- missing
+  clash <- intersect(keys, names(stats))
+  if (length(clash)) {
+    cli::cli_abort(
+      "Grouping column {.var {clash[[1L]]}} clashes with a result column; rename it first."
+    )
+  }
   table_restore(
     dplyr::bind_cols(out, stats, .name_repair = "check_unique"),
     template

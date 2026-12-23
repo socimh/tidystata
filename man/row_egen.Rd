@@ -49,7 +49,8 @@ missing. Count helpers (\code{row_unique()}, \code{row_nvals()}, \code{row_miss(
 \code{row_non_miss()}) reject \code{na.rm}.}
 
 \item{.min_n}{For \code{row_mean()}, the minimum number of observed values per
-row (a positive whole number, default 1). Rows with fewer observations
+row (a whole number from 1 to the number of selected columns, default 1).
+Rows with fewer observations
 return a typed \code{NA}. With \code{na.rm = FALSE}, every value must also be present.}
 
 \item{.values}{For \code{row_min()} and \code{row_max()}, additional values to compare

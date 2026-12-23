@@ -201,7 +201,9 @@ corresponding weighted medians. Weighted MAD extends Stata's unweighted
 \verb{egen mad()}. Counts and estimates exclude zero-weight observations.
 \item \strong{Totals and counts:} \code{sum} is \code{sum(w * x)} using the \emph{original},
 unrescaled weights, even for analytic weights. \code{unique}, \code{miss_n}, and
-\code{valid_pct} continue to use unweighted row counts.
+\code{valid_pct} use unweighted counts of rows with positive weights. Rows with
+zero weights are removed first, so a \code{.by} group whose weights are all
+zero is omitted.
 }
 
 The reported \code{se} is descriptive and does not account for a complex survey

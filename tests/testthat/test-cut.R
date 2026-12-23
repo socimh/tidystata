@@ -934,3 +934,7 @@ test_that("cut_breaks rejects explicitly empty cutpoints", {
   }
   expect_true(is.ordered(cut_breaks(1:5, NULL)))
 })
+
+test_that("cut_length: labels = TRUE gives the default interval labels", {
+  expect_identical(cut_length(1:10, 3, labels = TRUE), cut_length(1:10, 3))
+})

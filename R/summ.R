@@ -142,7 +142,9 @@
 #'   `egen mad()`. Counts and estimates exclude zero-weight observations.
 #' * **Totals and counts:** `sum` is `sum(w * x)` using the *original*,
 #'   unrescaled weights, even for analytic weights. `unique`, `miss_n`, and
-#'   `valid_pct` continue to use unweighted row counts.
+#'   `valid_pct` use unweighted counts of rows with positive weights. Rows with
+#'   zero weights are removed first, so a `.by` group whose weights are all
+#'   zero is omitted.
 #'
 #' The reported `se` is descriptive and does not account for a complex survey
 #' design. For survey inference, use functions such as `survey::svymean()`.

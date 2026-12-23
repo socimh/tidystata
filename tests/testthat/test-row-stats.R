@@ -1222,3 +1222,9 @@ test_that("row extrema keep reductions of columns as scalar constants", {
     expect_identical(out$indexed, rep(NA_real_, 3))
   }
 })
+
+test_that("row_mean() rejects .min_n above the number of columns", {
+  d <- tibble::tibble(x = c(1, NA), y = c(2, 3))
+  expect_identical(row_mean(d, .min_n = 2), c(1.5, NA))
+  expect_error(row_mean(d, .min_n = 3), "can't exceed")
+})

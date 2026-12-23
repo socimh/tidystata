@@ -39,19 +39,28 @@ This version is under development.
 * Declared frequency levels preserve observed tagged missing categories and
   counts. Empty strings sort consistently across grouping types. Cross-tabs
   distinguish literal `"NA"` from missing column categories, and stacked
-  tables preserve displayed missing tags.
+  tables preserve displayed missing tags. Tagged missing values with value
+  labels display their labels; unlabelled tags display as `.a`. Ties in
+  frequency group order follow key order for distinct tags and `NaN`.
 * Pearson correlations apply Stata's three-observation rounding in both
   wide and long output.
 * Empty cutpoint vectors give a clear error, duplicate panel times get a hint
   specific to the call, and numeric overflow in `destring()` is reported as
   an invalid conversion. Warnings shorten long inputs, and `readr::problems()`
   retains the full text.
+* Spearman warnings caught by `tryCatch()` or `options(warn = 2)` no longer
+  leave native memory allocated.
+* `cut_length(labels = TRUE)` returns interval labels, as in the other cut
+  helpers. `mrtab()` gives a clear error when a grouping column has a
+  result column's name, and `row_mean()` rejects a `.min_n` above the number
+  of selected columns.
 
 ## Performance
 
 * Large grouped summaries, Pearson correlations, missingness tables and
   quantile bins use faster calculations. Optional OpenMP support speeds up
-  large grouped summaries and listwise Pearson correlations. The default
+  large grouped summaries, listwise Pearson correlations and wide integer
+  codebooks and profiles. The default
   remains one thread. Set `options(tidystata.threads = 2L)` through `6L`
   to request additional threads.
 * `profile_data()` and `codebook()` process wide integer datasets in batches.
@@ -61,19 +70,24 @@ This version is under development.
 ## Breaking changes
 
 * Frequency weights must be integers. Zero weights exclude rows from
-  counts, estimates and quantile codes.
+  counts, estimates and quantile codes. A `.by` group whose weights are all
+  zero is omitted.
 * Numeric summaries return zero for an empty sum and raw median absolute
   deviation. Multiply raw MAD by 1.4826 for the former scale.
 * `cut_breaks()` returns ordered intervals by default. With explicit
   left-closed boundaries, values outside the range and at the upper endpoint
   become missing. Use `labels = NULL` for lower endpoints or `labels = FALSE`
-  for zero-based codes. Quantile bins now accept constants and check group limits.
+  for zero-based codes. Explicit left-closed boundaries must be strictly
+  increasing. Quantile bins now accept constants and check group limits.
 * `codebook()` includes missing counts and percentages by default. Use
   `.detail = FALSE` to get the previous compact columns.
 * Empty strings count as missing in tables, indicators, codebooks, profiles
   and row counts. Stata missing tags remain distinct in groups, tabulations,
   duplicate checks, merge keys, panel IDs and row categories.
 * Weighted Pearson correlations use Stata's centering.
+* `destring()` reads factor levels as it reads text. Levels such as `""`
+  become missing and overflowing levels become `NA` with a warning, instead
+  of returning the factor's integer codes.
 
 ## Other changes
 

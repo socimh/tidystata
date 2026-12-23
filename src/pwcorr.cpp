@@ -677,7 +677,7 @@ R_xlen_t pwcorr_rows(const list& columns)
         }
     }
     if (unreliable) {
-        Rf_warning("Stata Spearman convention used for constant ranks or undefined beta tails; inference is unreliable.");
+        cpp11::warning("Stata Spearman convention used for constant ranks or undefined beta tails; inference is unreliable.");
     }
     writable::list out({r, n, pv});
     out.names() = {"r", "n", "p"};

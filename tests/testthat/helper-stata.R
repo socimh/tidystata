@@ -1,5 +1,7 @@
-# Reference values produced by Stata from data-raw/stata-parity/*.do, stored
-# as CSV in fixtures/stata (CI has no Stata). Empty cells are Stata's missing.
+# Reference values produced by Stata from the maintainer-local, untracked
+# data-raw/stata-parity/*.do and data-raw/stata-validation/*.do (for example
+# review-050.do), stored as CSV in fixtures/stata (CI has no Stata). Empty
+# cells are Stata's missing.
 stata_fixture <- function(name) {
   utils::read.csv(
     test_path("fixtures", "stata", paste0(name, ".csv")),

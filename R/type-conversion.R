@@ -51,8 +51,10 @@
 #' without a warning. `"NaN"` becomes `NaN`.
 #' Date strings are invalid; parse them with [as.Date()] or `lubridate::ymd()`.
 #'
-#' Factors give their numeric level values only when every level, including
-#' unused levels, parses as a number. Otherwise they give their integer codes.
+#' Factors give their numeric level values when every level, including
+#' unused levels, is a number or missing text such as `""`. Levels that
+#' overflow become `NA` with a warning, as in text. Otherwise factors give
+#' their integer codes.
 #' Labelled vectors use their stored values, parsing text as above. SPSS
 #' user-missing codes remain values, and tagged missing values retain their tags.
 #' Lists, raw vectors and complex vectors give `NA` for each element.
@@ -150,11 +152,19 @@ destring <- function(x, ignore = NULL) {
   if (type %in% c("fct", "ord")) {
     # Levels that are all numbers give their values, as Stata reads the text.
     # All levels decide, so every subset of a factor converts the same way.
+    # Missing text and overflowing numbers are read as they are in text.
     levels <- destring_text(levels(x), ignore)
-    if (length(levels$values) && !anyNA(levels$values)) {
-      return(levels$values[as.integer(x)])
+    unreadable <- setdiff(levels$invalid, levels$overflow)
+    if (length(levels$values) && !length(unreadable)) {
+      codes <- as.integer(x)
+      destring_problems(
+        levels$values[codes],
+        which(codes %in% levels$overflow),
+        as.character(x)
+      )
+    } else {
+      as.numeric(x)
     }
-    as.numeric(x)
   } else if (type %in% c("units", "drtn", "time", "dttm")) {
     as.numeric(x)
   } else if (inherits(x, "haven_labelled") && !is.character(x)) {
@@ -163,16 +173,7 @@ destring <- function(x, ignore = NULL) {
     # Labelled text is read from its values, like plain text.
     x <- vctrs::vec_data(x)
     out <- destring_text(x, ignore)
-    if (length(out$invalid)) {
-      destring_warn(x[out$invalid])
-      attr(out$values, "problems") <- tibble::tibble(
-        row = out$invalid,
-        col = NA_integer_,
-        expected = "a number",
-        actual = unname(x[out$invalid])
-      )
-    }
-    out$values
+    destring_problems(out$values, out$invalid, x)
   } else if (!is_summable_chr(type)) {
     rep(NA_real_, length(x))
   } else {
@@ -216,13 +217,20 @@ destring_text <- function(x, ignore = NULL) {
   dict <- conversion_dictionary(x)
   if (!is.null(dict)) {
     parsed <- destring_parse(dict$keys)
-    invalid <- integer()
-    if (length(parsed$invalid)) {
+    # Map positions among the distinct keys back to rows of x.
+    rows <- function(keys) {
+      if (!length(keys)) {
+        return(integer())
+      }
       bad <- logical(length(dict$keys))
-      bad[parsed$invalid] <- TRUE
-      invalid <- which(bad[dict$index])
+      bad[keys] <- TRUE
+      which(bad[dict$index])
     }
-    return(list(values = parsed$values[dict$index], invalid = invalid))
+    return(list(
+      values = parsed$values[dict$index],
+      invalid = rows(parsed$invalid),
+      overflow = rows(parsed$overflow)
+    ))
   }
   destring_parse(x)
 }
@@ -299,7 +307,26 @@ destring_check_overflow <- function(values, invalid = integer()) {
     values[overflow] <- NA_real_
     invalid <- sort(c(invalid, overflow))
   }
-  list(values = values, invalid = invalid)
+  list(values = values, invalid = invalid, overflow = overflow)
+}
+
+# Warn about values that became missing and record them for readr::problems().
+destring_problems <- function(
+  values,
+  invalid,
+  text,
+  call = rlang::caller_env()
+) {
+  if (length(invalid)) {
+    destring_warn(text[invalid], call = call)
+    attr(values, "problems") <- tibble::tibble(
+      row = invalid,
+      col = NA_integer_,
+      expected = "a number",
+      actual = unname(text[invalid])
+    )
+  }
+  values
 }
 
 destring_warn <- function(text, call = rlang::caller_env()) {

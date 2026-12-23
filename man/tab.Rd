@@ -283,7 +283,8 @@ may convert a category column to character or introduce a \code{total} label col
 Distinct category codes remain separate even if their labels coincide.
 When a column or grouping key contains the text \code{"NA"}, cross-tabs use
 \code{"<missing>"} for ordinary missing values in that column's headers or
-group names, with a numeric suffix if needed. If different groups still
+group names, with a numeric suffix if needed. \code{tab2()} and \code{fre2()} use
+\code{"<empty>"} for an empty-string column category. If different groups still
 have identical display names, later names receive a numbered suffix.
 Stacked frequency tables display tags such as \code{.a} when values are
 converted to text.

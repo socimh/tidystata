@@ -61,7 +61,7 @@ test_that("row means apply the minimum to observed answers", {
   d <- data.frame(a = c(1L, 2L, NA, NA), b = c(3, NA, 4, NA))
   expect_identical(row_mean(d, .min_n = 1), row_mean(d))
   expect_identical(row_mean(d, .min_n = 2), c(2, NA, NA, NA))
-  expect_identical(row_mean(d, .min_n = 3), rep(NA_real_, 4))
+  expect_error(row_mean(d, .min_n = 3), "can't exceed")
   expect_identical(row_mean(d, na.rm = FALSE, .min_n = 1), c(2, NA, NA, NA))
   expect_identical(row_mean(d[0, ], .min_n = 2), numeric())
   for (invalid in list(NA, 0, -1, 1.5, Inf, c(1, 2), "2")) {

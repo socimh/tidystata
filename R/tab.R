@@ -169,7 +169,8 @@
 #' Distinct category codes remain separate even if their labels coincide.
 #' When a column or grouping key contains the text `"NA"`, cross-tabs use
 #' `"<missing>"` for ordinary missing values in that column's headers or
-#' group names, with a numeric suffix if needed. If different groups still
+#' group names, with a numeric suffix if needed. `tab2()` and `fre2()` use
+#' `"<empty>"` for an empty-string column category. If different groups still
 #' have identical display names, later names receive a numbered suffix.
 #' Stacked frequency tables display tags such as `.a` when values are
 #' converted to text.

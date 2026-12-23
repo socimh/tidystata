@@ -38,6 +38,13 @@
 #'   Unlabelled variables receive `NA` when a label column is present.
 #' * Units are appended to `type` when available.
 #'
+#' **Parallel processing**
+#'
+#' Wide integer data can use OpenMP when available. The default uses one
+#' thread; `options(tidystata.threads)` accepts whole numbers from one through
+#' six, as described in [summ()]. Invalid settings use one thread with a
+#' warning once per session.
+#'
 #' @name codebook
 #' @seealso [ds()], [variables()], [browse()]
 #'

@@ -50,6 +50,13 @@ rows, excluding rows with missing cells.
 Unlabelled variables receive \code{NA} when a label column is present.
 \item Units are appended to \code{type} when available.
 }
+
+\strong{Parallel processing}
+
+Wide integer data can use OpenMP when available. The default uses one
+thread; \code{options(tidystata.threads)} accepts whole numbers from one through
+six, as described in \code{\link[=summ]{summ()}}. Invalid settings use one thread with a
+warning once per session.
 }
 \examples{
 # All variables

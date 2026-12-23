@@ -621,3 +621,16 @@ test_that("destring shortens long warning examples and keeps the full input", {
   expect_false(grepl(long, message, fixed = TRUE))
   expect_identical(readr::problems(out)$actual, c(long, "bad"))
 })
+
+test_that("as_numeric: factor levels follow the text missing and overflow rules", {
+  expect_identical(destring(factor(c("1", "2", ""))), c(1, 2, NA))
+  expect_identical(destring(factor(c("1", ".", "NA", "3"))), c(1, NA, NA, 3))
+  expect_identical(destring(factor(c("NaN", "1"))), c(NaN, 1))
+  expect_warning(
+    out <- destring(factor(c("1", "2", "1e999", "2"))),
+    "not a number"
+  )
+  expect_identical(as.vector(out), c(1, 2, NA, 2))
+  expect_identical(attr(out, "problems")$row, 3L)
+  expect_identical(attr(out, "problems")$actual, "1e999")
+})

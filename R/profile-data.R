@@ -18,6 +18,7 @@
 #'   Logical percentages use observed rows on a 0–100 scale.
 #'   Dates and datetimes have separate range columns. Datetimes display in UTC.
 #'   Other types retain their codebook statistics only.
+#'   Wide integer data follow `options(tidystata.threads)`, as in [codebook()].
 #'
 #' @examples
 #' profile_data(lifeexp)

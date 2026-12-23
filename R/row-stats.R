@@ -28,7 +28,8 @@
 #'   missing. Count helpers (`row_unique()`, `row_nvals()`, `row_miss()`,
 #'   `row_non_miss()`) reject `na.rm`.
 #' @param .min_n For `row_mean()`, the minimum number of observed values per
-#'   row (a positive whole number, default 1). Rows with fewer observations
+#'   row (a whole number from 1 to the number of selected columns, default 1).
+#'   Rows with fewer observations
 #'   return a typed `NA`. With `na.rm = FALSE`, every value must also be present.
 #' @param .values For `row_min()` and `row_max()`, additional values to compare
 #'   with selected columns: a vector, or a list of vectors. Each must have
@@ -159,7 +160,13 @@ row_mean <- function(..., na.rm = TRUE, .min_n = 1L) {
     check_number_whole(.min_n, min = 1L, max = .Machine$integer.max)
     .min_n <- as.integer(.min_n)
   }
-  row_numeric_summary(row_input(...), "mean", na.rm = na.rm, min_n = .min_n)
+  data <- row_input(...)
+  if (.min_n > ncol(data)) {
+    cli::cli_abort(
+      "{.arg .min_n} ({(.min_n)}) can't exceed the number of selected columns ({ncol(data)})."
+    )
+  }
+  row_numeric_summary(data, "mean", na.rm = na.rm, min_n = .min_n)
 }
 
 #' @rdname row_egen

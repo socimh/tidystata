@@ -249,6 +249,15 @@ stata_keys <- function(data) {
   vctrs::new_data_frame(keys, n = nrow(data))
 }
 
+# Sorted positions of distinct keys, in the order of stata_groups(sorted = TRUE).
+stata_key_order <- function(keys) {
+  groups <- vctrs::vec_locate_sorted_groups(
+    stata_keys(keys),
+    nan_distinct = TRUE
+  )
+  as.integer(unlist(groups$loc, use.names = FALSE))
+}
+
 stata_groups <- function(data, sorted = FALSE) {
   keys <- stata_keys(data)
   groups <- if (sorted) {

@@ -185,3 +185,15 @@ test_that("frequency ordering puts incomplete keys after complete keys", {
   out <- tab(d, x, .by = g, .group_order = "frequency")
   expect_identical(as.character(unique(out$g)), c("a", "b", "", NA))
 })
+
+test_that("frequency ordering breaks ties among tagged and NaN keys by key order", {
+  d <- data.frame(g = c(haven::tagged_na("b"), haven::tagged_na("a")), x = 1:2)
+  keys <- tab(d, x, .by = g)
+  out <- tab(d, x, .by = g, .group_order = "frequency")
+  expect_identical(haven::na_tag(out$g), haven::na_tag(keys$g))
+  expect_identical(haven::na_tag(out$g), c("a", "b"))
+  nan <- data.frame(g = c(NaN, NA), x = 1:2)
+  keys <- tab(nan, x, .by = g)
+  out <- tab(nan, x, .by = g, .group_order = "frequency")
+  expect_identical(is.nan(out$g), is.nan(keys$g))
+})

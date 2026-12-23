@@ -35,3 +35,10 @@ test_that("respondent eligibility precedes analytic normalization", {
   expect_equal(nrow(mrtab(d[0, ], q1:q2, .by = g)), 0)
   expect_error(mrtab(d, q1, .wt = -w), "negative")
 })
+
+test_that("grouping columns cannot reuse result column names", {
+  expect_error(
+    mrtab(data.frame(n = 1:2, q = c(1, 0)), q, .by = n),
+    "clashes with a result column"
+  )
+})
