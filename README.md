@@ -9,7 +9,7 @@
 
 <!-- badges: end -->
 
-[tidystata](https://socimh.github.io/tidystata/) brings Stata-style data exploration and preparation to R. Inspect variables, summarise measurements, tabulate categories and prepare new columns. Select variables with tidyselect helpers and calculate by group with `.by`. The resulting tables work with ordinary R tools for filtering, joining and plotting.
+[tidystata](https://socimh.github.io/tidystata/) provides short R commands for inspecting variables, summarizing measurements, tabulating categories, and preparing new columns. Select variables with tidyselect helpers and calculate by group with `.by`. Use the resulting tables for filtering, joining, and plotting.
 
 [中文介绍](https://github.com/socimh/tidystata/blob/master/README.zh.md)
 
@@ -43,29 +43,6 @@ library(tidystata)
 library(dplyr)
 ```
 
-### findit(): find the R equivalent of a Stata command
-
-``` r
-findit(reg, robust)
-#> # Heteroskedasticity-robust standard errors [fixest]
-#> Stata: regress y x1 x2, robust
-#> R:     fixest::feols(y ~ x1 + x2, data = data, vcov = "hetero")
-#> # Note: Match fixest covariance small-sample corrections and singleton handling with Stata; the same formula does not guarantee identical standard errors or retained observations.
-#> 
-#> # 17 broader regress examples. Browse the family: findit(regress)
-
-findit("egen rowmean")
-#> # Average available values across columns [tidystata]
-#> Stata: egen z = rowmean(x y)
-#> R:     mutate(data, z = row_mean(x, y))
-#> 
-#> # 70 broader egen examples. Browse the family: findit(egen)
-```
-
-`findit()` recommends matching R functions. A general query such as `findit(egen)` lists related operations, while a more specific query returns targeted recommendations. You can also enter a complete Stata command, such as `findit("tab sex region, row")`.
-
-See [Coming from Stata](https://socimh.github.io/tidystata/articles/coming-from-stata.html) for the full command reference.
-
 ### codebook(): describe every variable
 
 ``` r
@@ -85,7 +62,7 @@ codebook(lifeexp)
 
 ### summ(): summary statistics
 
-`lexp:safewater` selects the three consecutive variables from `lexp` through `safewater`, including both endpoints. Other tidyselect helpers such as `ends_with()` and `matches()`, or a Stata-style `varlist()`, also work.
+`lexp:safewater` selects the three consecutive variables from `lexp` through `safewater`, including both endpoints. Other tidyselect helpers such as `ends_with()` and `matches()` also work.
 
 ``` r
 summ(lifeexp, lexp:safewater, .by = region)
@@ -197,7 +174,36 @@ tab(lifeexp, lexp) |> print_interval()
 
 For row percentages use `fre2(lifeexp_tab, region, lexp_70, .pct = "row")`. Use `.drop = FALSE` to retain unused categories, or `.fisher = TRUE` for an exact test on a two-by-two table. For select-all questions, `mrtab(d, q1:q5)` reports percentages of respondents and of selections. Its default denominator counts people who selected at least one option. Use `.include = TRUE` to count people who answered but selected none.
 
-`tab()` and `tab2()` include missing responses, as in Stata’s `tabulate, missing`. Set `.missing = FALSE` for a complete-case table. Frequency weights must be integers. Zero weights exclude observations. `summ()` reports raw median absolute deviation, as in `egen mad()`.
+`tab()` and `tab2()` include missing responses by default. Set `.missing = FALSE` for a complete-case table. Frequency weights must be integers. Zero weights exclude observations.
+
+## Compatibility
+
+Selected operations follow Stata conventions. The default frequency tables retain missing responses, as in `tabulate, missing`. The `summ()` function reports raw median absolute deviation as in `egen mad()`. Use `varlist()` to select columns with Stata-style variable lists.
+
+`findit()` recommends matching R functions for Stata commands.
+
+``` r
+findit(reg, robust)
+```
+
+    # Heteroskedasticity-robust standard errors [fixest]
+    Stata: regress y x1 x2, robust
+    R:     fixest::feols(y ~ x1 + x2, data = data, vcov = "hetero")
+    # Note: Match fixest covariance small-sample corrections and singleton handling with Stata; the same formula does not guarantee identical standard errors or retained observations.
+
+    # 17 broader regress examples. Browse the family: findit(regress)
+
+``` r
+findit("egen rowmean")
+```
+
+    # Average available values across columns [tidystata]
+    Stata: egen z = rowmean(x y)
+    R:     mutate(data, z = row_mean(x, y))
+
+    # 70 broader egen examples. Browse the family: findit(egen)
+
+A general query such as `findit(egen)` lists related operations. You can also enter a complete command, such as `findit("tab sex region, row")`. See [Coming from Stata](https://socimh.github.io/tidystata/articles/coming-from-stata.html) for the full command reference.
 
 ## Learn more
 

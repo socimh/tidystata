@@ -1,11 +1,13 @@
 Package: tidystata
-Title: Data Exploration and Preparation Inspired by 'Stata'
+Title: Concise Data Exploration and Preparation
 Version: 0.5.0
 Authors@R: 
     person("Minghong", "Shen", , "mhshenaa@connect.ust.hk", role = c("aut", "cre", "cph"))
-Description: Provides frequency tables, summary statistics, variable inspection,
-    column selection, row calculations, and binning inspired by 'Stata'.
-    Uses 'tidyverse'-style interfaces and supports labelled data.
+Description: Provides concise functions for frequency tables, summary
+    statistics, variable inspection, column selection, row calculations and
+    binning. Uses a 'tidyverse'-style interface with support for labelled
+    data. Summary and frequency tables can be reused in later analysis.
+    Selected operations follow 'Stata' conventions.
 License: MIT + file LICENSE
 URL: https://github.com/socimh/tidystata, https://socimh.github.io/tidystata/
 BugReports: https://github.com/socimh/tidystata/issues
