@@ -269,3 +269,15 @@ test_that("data.table results cannot silently lose rows with no columns", {
   observed <- as_dummy(data.table::data.table(x = 1:2), x, .remove = TRUE)
   expect_identical(dim(observed), c(2L, 2L))
 })
+
+test_that("large round values are written in full in names and labels", {
+  d <- tibble::tibble(x = c(50000, 100000, 1e-5))
+  out <- as_dummy(d, x)
+  expect_named(out, c("x", "x_0.00001", "x_50000", "x_100000"))
+  expect_identical(attr(out$x_100000, "label"), "x==100000")
+  d$x <- haven::labelled(d$x, c(High = 100000))
+  expect_named(
+    as_dummy(d, x, .names = "label"),
+    c("x", "x_0.00001", "x_50000", "x_High")
+  )
+})

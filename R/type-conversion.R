@@ -443,6 +443,38 @@ check_conversion_vector <- function(x, call = rlang::caller_env()) {
   }
 }
 
+# Category text for a table or column name. Write ordinary magnitudes in full
+# ("100000", not "1e+05"); value labels and other text are left alone.
+number_display <- function(x, text) {
+  if (!is.numeric(x) && !inherits(x, "haven_labelled")) {
+    return(text)
+  }
+  exponent <- grep("e[+-]?[0-9]+$", text)
+  if (!length(exponent)) {
+    return(text)
+  }
+  values <- vctrs::vec_data(x)[exponent]
+  if (!is.numeric(values)) {
+    return(text)
+  }
+  size <- abs(values)
+  plain <- which(
+    size >= 1e-5 & size < 1e15 & text[exponent] == as.character(values)
+  )
+  text[exponent[plain]] <- tostring_fixed(values[plain])
+  text
+}
+
+# Shortest text that identifies each double exactly.
+number_exact <- function(x) {
+  out <- sprintf("%.15g", x)
+  for (digits in 16:17) {
+    inexact <- which(as.numeric(out) != x)
+    out[inexact] <- sprintf("%.*g", digits, x[inexact])
+  }
+  out
+}
+
 # Fixed notation from the 15 significant digits of "%.14e", padding with
 # zeros. format(scientific = FALSE) prints platform-dependent digits beyond
 # double precision for large magnitudes.

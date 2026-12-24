@@ -31,7 +31,7 @@
 #'   For one-way and joint tables, existing [dplyr::group_by()] groups are
 #'   inherited unless `.by` is supplied. `tab2()` and `fre2()` require
 #'   explicit `.by` to create separate cross-tables for each group. Grouping
-#'   keys are not tabulated.
+#'   keys are not tabulated; a message says so when nothing else is selected.
 #' @param .desc If `TRUE`, sort categories by decreasing frequency within each
 #'   group; missing categories remain last. Defaults to `FALSE`.
 #' @param .group_order Order group blocks by `"keys"` (default) or decreasing
@@ -353,6 +353,7 @@ tab <- function(
   .data <- tab_rename_reserved(.data, "tab()")
   group_vars <- names(.data)[match(group_vars, old_names)]
   check_bool(.missing)
+  tab_inform_no_variables(.data, group_vars)
 
   # Tabulate
   out <- tab_data(
@@ -470,6 +471,7 @@ tab1 <- function(
   .data <- tab_rename_reserved(.data, "tab1()", group_vars)
   group_vars <- names(.data)[match(group_vars, old_names)]
   check_bool(.missing)
+  tab_inform_no_variables(.data, group_vars)
 
   error_call <- rlang::current_env()
   keys <- .data[group_vars]
@@ -590,6 +592,7 @@ tab2 <- function(
     if (is.null(simple)) select_or_transmute(input, ...) else input[simple$vars]
   }
   if (ncol(.data) == 0L) {
+    tab_inform_no_variables(keys, group_vars)
     if (.type == "flextable") {
       cli::cli_abort(
         "Flextable cross-tabulation requires two selected variables."
@@ -884,6 +887,7 @@ fre <- function(
   .data <- tab_rename_reserved(.data, "fre()")
   group_vars <- names(.data)[match(group_vars, old_names)]
   check_bool(.missing)
+  tab_inform_no_variables(.data, group_vars)
 
   error_call <- rlang::current_env()
   # Tabulate
@@ -961,6 +965,7 @@ fre1 <- function(
   .data <- tab_rename_reserved(.data, "fre1()", group_vars)
   group_vars <- names(.data)[match(group_vars, old_names)]
   check_bool(.missing)
+  tab_inform_no_variables(.data, group_vars)
 
   error_call <- rlang::current_env()
   out <- lapply(.data[setdiff(names(.data), group_vars)], function(value) {

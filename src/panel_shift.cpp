@@ -102,7 +102,9 @@ namespace writable = cpp11::writable;
             if (i % 65536 == 0) check_user_interrupt();
             const double target = t[i] - shift;
             while (j < end && t[j] < target) ++j;
-            result[i] = j < end && t[j] == target ? static_cast<int>(j + 1) : NA_INTEGER;
+            // A shift too small to change the period must not match its own row.
+            result[i] = j < end && t[j] == target && (shift == 0 || j != i)
+                ? static_cast<int>(j + 1) : NA_INTEGER;
         }
         start = end;
     }
@@ -146,7 +148,8 @@ namespace writable = cpp11::writable;
     for (R_xlen_t k = 0; k < n; ++k) {
         double target = value[row(k)] - shift;
         while (j < n && value[row(j)] < target) ++j;
-        result[row(k)] = j < n && value[row(j)] == target
+        // An infinite period less a shift is unchanged; it has no earlier row.
+        result[row(k)] = j < n && value[row(j)] == target && (shift == 0 || j != k)
             ? static_cast<int>(row(j) + 1) : NA_INTEGER;
     }
     return out;

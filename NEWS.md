@@ -50,6 +50,16 @@ This version is under development.
   retains the full text.
 * Spearman warnings caught by `tryCatch()` or `options(warn = 2)` no longer
   leave native memory allocated.
+* `stata_lag()`, `stata_lead()` and `stata_diff()` return missing values for
+  infinite times. They previously matched such a row with itself.
+* `fre()`, `tab2()`, `as_dummy()` and mixed `summ(.type = "table")` results
+  write values such as 100000 in full instead of as `1e+05`. `tab2()` gives
+  separate columns to decimals that print alike, such as `0.3` and
+  `0.1 + 0.2`, instead of stopping.
+* `stata_merge()` reports only the rows it keeps, as Stata does. If an
+  `assert` check fails, the report still counts every group.
+* The `tab()` and `fre()` families explain an empty result when only grouping
+  columns are selected, as in `tab(d, g, .by = g)`.
 * `cut_length(labels = TRUE)` returns interval labels, as in the other cut
   helpers. `mrtab()` gives a clear error when a grouping column has a
   result column's name, and `row_mean()` rejects a `.min_n` above the number

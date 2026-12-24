@@ -32,6 +32,7 @@ level order, so an unused level is a gap.
 }
 
 Missing times give missing results, except for zero-order differences.
+An infinite time has no earlier or later period.
 Text and unordered factors are not accepted, because their sorted order
 need not be the time order (\code{"W10"} sorts before \code{"W2"}); convert them
 first, for example with \code{as.numeric(as.character(year))} or

@@ -170,7 +170,8 @@ profile_variable <- function(x, compact = FALSE) {
       }
       counts <- aggregation_counts(table, NULL)
       i <- which.max(counts$n)
-      out$top <- as.character(decode(counts$value[i]))
+      top <- counts$value[i]
+      out$top <- number_display(top, as.character(decode(top)))
       out$top_n <- counts$n[i]
     }
     if (is.character(x)) {

@@ -1034,3 +1034,13 @@ test_that("tabstat preserves missing group keys while omitting missing measureme
   expect_equal(out$mean, c(1, 3))
   expect_equal(tabstat(d, x, .by = g, .missing = FALSE)$mean, 1)
 })
+
+test_that("mixed tables write large round statistics in full", {
+  d <- tibble::tibble(
+    x = c(100000, 100000, 1e200),
+    day = as.Date("2024-01-01") + 0:2
+  )
+  out <- summ(d, x, day, .type = "table")
+  expect_identical(out$min, c("100000", "2024-01-01"))
+  expect_identical(out$max, c("1e+200", "2024-01-03"))
+})

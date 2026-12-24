@@ -357,16 +357,21 @@ test_that("lags of distinct times match the earlier time exactly", {
     c(-1, -0, 1, 2.5, 3.5, 7),
     c(1, NA, 2, 3, NaN, 4)
   )
+  # An infinite time equals itself after a shift, but is not its own lag.
+  shifted <- function(time, by) {
+    rows <- match(time - by, time, incomparables = NA)
+    replace(rows, which(rows == seq_along(rows)), NA)
+  }
   for (time in times) {
     expect_identical(
       stata_lag(x, time = time),
-      x[match(time - 1, time, incomparables = NA)]
+      x[shifted(time, 1)]
     )
     expect_identical(
       stata_lead(x, 2, time = time),
-      x[match(time + 2, time, incomparables = NA)]
+      x[shifted(time, -2)]
     )
-    previous <- match(time - 1, time, incomparables = NA)
+    previous <- shifted(time, 1)
     once <- x - x[previous]
     expect_identical(stata_diff(x, 2, time = time), once - once[previous])
   }
@@ -395,4 +400,29 @@ test_that("a supplied panel identifier leaves duplicate times as the diagnosis",
     stata_diff(1:6 + 0, time = c(1, 1, 1, 2, 3, 1), id = c(1, 1, 2, 2, 2, 3)),
     "once per panel"
   )
+})
+
+test_that("infinite and unshiftable times never match their own row", {
+  x <- c(1, 2, 4)
+  expect_identical(stata_lag(x, time = c(1, Inf, 2)), c(NA, NA, 1))
+  expect_identical(stata_lead(x, time = c(-Inf, 1, 2)), c(NA, 4, NA))
+  expect_identical(stata_diff(x, time = c(1, Inf, 2)), c(NA, NA, 3))
+  # A missing time, separate panels and an unsorted key use other matchers.
+  expect_identical(stata_lag(x, time = c(Inf, NA, 1)), rep(NA_real_, 3))
+  expect_identical(
+    stata_diff(x, time = c(1, 2, Inf), id = c(1L, 1L, 1L)),
+    c(NA, 1, NA)
+  )
+  expect_identical(
+    stata_lag(x, time = c(Inf, 1, Inf), id = c(2, 1, 1)),
+    rep(NA_real_, 3)
+  )
+  # One unit is too small to change these times.
+  expect_identical(
+    stata_lag(x, time = c(1e17, 2e17, 3e17), id = rep(1L, 3)),
+    rep(NA_real_, 3)
+  )
+  expect_identical(stata_lag(x, time = c(3e17, 1e17, 2e17)), rep(NA_real_, 3))
+  # Order zero still returns the current value.
+  expect_identical(stata_lag(x, 0, time = c(1, Inf, 2)), x)
 })

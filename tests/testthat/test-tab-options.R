@@ -197,3 +197,25 @@ test_that("frequency ordering breaks ties among tagged and NaN keys by key order
   out <- tab(nan, x, .by = g, .group_order = "frequency")
   expect_identical(is.nan(out$g), is.nan(keys$g))
 })
+
+test_that("frequency and cross-tables write ordinary magnitudes in full", {
+  d <- tibble::tibble(
+    x = c(1e-4, 50000, 100000, -2e6, 1e200),
+    g = c(1, 1, 2, 2, 2)
+  )
+  text <- c("-2000000", "0.0001", "50000", "100000", "1e+200")
+  expect_identical(fre(d, x)$x, c(text, "Total"))
+  expect_identical(fre1(d, x)$x$value, c(text, "Total"))
+  expect_named(tab2(d, g, x)[-1], text)
+  expect_identical(fre2(d, x, g)[[1]], c(text, "total"))
+})
+
+test_that("cross-tables separate decimals that share fifteen digits", {
+  d <- tibble::tibble(k = 1:3, x = c(0.3, 0.1 + 0.2, 0.5))
+  out <- tab2(d, k, x)
+  expect_named(out, c("k \\ x", "0.3", "0.30000000000000004", "0.5"))
+  expect_identical(unname(as.matrix(out[-1])), diag(1L, 3L))
+  expect_identical(names(fre2(d, k, x))[2:4], names(out)[-1])
+  d$x <- haven::labelled(d$x, c(Third = 0.3))
+  expect_named(tab2(d, k, x), names(out))
+})

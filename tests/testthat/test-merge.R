@@ -344,3 +344,38 @@ test_that("shared columns use compatible types only when using-only rows need th
     class = "vctrs_error_incompatible_type"
   )
 })
+
+test_that("the match report counts kept rows, as in Stata", {
+  a <- tibble::tibble(id = 1:3)
+  b <- tibble::tibble(id = 2:5)
+  report <- function(...) {
+    text <- character()
+    withCallingHandlers(
+      try(stata_merge(a, b, "1:1", by = "id", ...), silent = TRUE),
+      message = function(m) {
+        text <<- conditionMessage(m)
+        invokeRestart("muffleMessage")
+      }
+    )
+    lines <- strsplit(text, "\n")[[1]]
+    value <- function(label) {
+      line <- grep(paste0("^ *", label), lines, value = TRUE)
+      as.integer(sub("^ *[a-zA-Z ]+? +([0-9]+).*$", "\\1", line, perl = TRUE))
+    }
+    vapply(
+      c("Not matched", "from master", "from using", "Matched"),
+      value,
+      integer(1),
+      USE.NAMES = FALSE
+    )
+  }
+  expect_identical(report(), c(3L, 1L, 2L, 2L))
+  expect_identical(report(keep = "match"), c(0L, 0L, 0L, 2L))
+  expect_identical(report(keep = c("master", "match")), c(1L, 1L, 0L, 2L))
+  expect_identical(report(keep = "using"), c(2L, 0L, 2L, 0L))
+  # A failed assertion still shows the rows that caused it.
+  expect_identical(
+    report(keep = "match", assert = "match"),
+    c(3L, 1L, 2L, 2L)
+  )
+})

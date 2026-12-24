@@ -128,3 +128,23 @@ test_that("tab counts repeated nested list identities without flattening", {
   expect_equal(out$percent[second_row], 40)
   expect_identical(d, before)
 })
+
+test_that("tables explain a selection of grouping columns only", {
+  d <- tibble::tibble(g = c(1, 1, 2), h = 1:3, x = 1:3)
+  for (name in c("tab", "tab1", "fre", "fre1", "tab2", "fre2")) {
+    fn <- get(name, mode = "function")
+    expect_message(
+      out <- fn(d, g, .by = g),
+      "besides the grouping column `g`.*tabulate it, leave it out"
+    )
+    expect_identical(NROW(out), 0L)
+    expect_message(
+      fn(d[c("g", "h")], .by = c(g, h)),
+      "columns `g` and `h`.*tabulate them, leave them out"
+    )
+    expect_no_message(fn(d, tidyselect::starts_with("absent")))
+  }
+  expect_message(tab(dplyr::group_by(d, g), g), "grouping column `g`")
+  expect_message(tab(d, g, .by = g, .total = TRUE), "grouping column `g`")
+  expect_no_message(tab(d, g, x, .by = g))
+})

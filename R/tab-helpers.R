@@ -105,6 +105,16 @@ tab_prepare_data <- function(.data, ..., group_vars = character(0)) {
   out
 }
 
+# Grouping columns are never tabulated, so selecting only them leaves nothing.
+tab_inform_no_variables <- function(data, group_vars) {
+  if (length(group_vars) && !length(setdiff(names(data), group_vars))) {
+    cli::cli_inform(c(
+      "No variables to tabulate besides the grouping column{?s} {.var {group_vars}}.",
+      i = "To tabulate {cli::qty(group_vars)}{?it/them}, leave {?it/them} out of the grouping."
+    ))
+  }
+}
+
 tab_counts <- function(data, weights) {
   # Use the same native ordering as dplyr grouping, without per-category masks.
   # Keep dplyr's option validation and legacy locale behavior when configured.
@@ -232,6 +242,7 @@ tab_sample <- function(
 
 # Value labels name tagged missings; unlabelled tags display as ".a".
 tab_display <- function(x, text) {
+  text <- number_display(x, text)
   if (is.double(x) && anyNA(x)) {
     tag <- haven::na_tag(x)
     tagged <- !is.na(tag) & is.na(text)
@@ -688,7 +699,7 @@ tab2_data <- function(
     counts <- aggregation_counts(.data, weights)
     rows <- unique(counts[[1L]])
     columns <- sort(unique(counts[[2L]]), na.last = TRUE)
-    headers <- as.character(columns)
+    headers <- number_display(columns, as.character(columns))
     headers[is.na(headers)] <- "NA"
     vctrs::vec_as_names(
       c(join_name, headers),
@@ -717,6 +728,11 @@ tab2_data <- function(
   column_values <- columns$key[[1L]]
   order <- vctrs::vec_order(stata_key(column_values))
   headers <- tab_display(column_values, as.character(column_values))
+  if (is.double(column_values)) {
+    # Decimals such as 0.3 and 0.1 + 0.2 share 15 digits but are distinct.
+    alike <- headers %in% headers[duplicated(headers)] & !is.na(column_values)
+    headers[alike] <- number_exact(vctrs::vec_data(column_values)[alike])
+  }
   blank <- which(!is.na(column_values) & headers == "")
   ordinary <- which(is.na(headers))
   if (length(blank)) {

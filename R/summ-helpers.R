@@ -786,5 +786,5 @@ summ_table_text <- function(x) {
   if (is.double(x)) {
     x <- signif(x, 7)
   }
-  as.character(x)
+  number_display(x, as.character(x))
 }

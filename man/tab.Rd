@@ -110,7 +110,7 @@ variables for cross-tabulation.}
 For one-way and joint tables, existing \code{\link[dplyr:group_by]{dplyr::group_by()}} groups are
 inherited unless \code{.by} is supplied. \code{tab2()} and \code{fre2()} require
 explicit \code{.by} to create separate cross-tables for each group. Grouping
-keys are not tabulated.}
+keys are not tabulated; a message says so when nothing else is selected.}
 
 \item{.desc}{If \code{TRUE}, sort categories by decreasing frequency within each
 group; missing categories remain last. Defaults to \code{FALSE}.}
