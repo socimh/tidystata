@@ -362,3 +362,14 @@ test_that("isid() success messages name the checked keys", {
     isid(panel[0, ], id, wave)
   })
 })
+
+test_that("ordered duplicate runs and shuffled keys return the same report", {
+  d <- data.frame(
+    pid = rep(1:2500, each = 4),
+    wave = rep(c(1L, 2L, 2L, 4L), 2500)
+  )
+  z <- duplicates_report(d, pid, wave)
+  expect_identical(z$observations, c(5000L, 5000L))
+  expect_identical(z$surplus, c(0L, 2500L))
+  expect_identical(z, duplicates_report(d[nrow(d):1, ], pid, wave))
+})

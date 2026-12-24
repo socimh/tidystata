@@ -1228,3 +1228,27 @@ test_that("row_mean() rejects .min_n above the number of columns", {
   expect_identical(row_mean(d, .min_n = 2), c(1.5, NA))
   expect_error(row_mean(d, .min_n = 3), "can't exceed")
 })
+
+test_that("short and wide row means preserve observation order and missingness", {
+  for (k in c(1L, 4L, 16L, 17L)) {
+    x <- rep(c(.Machine$integer.max, -.Machine$integer.max, NA_integer_), k)
+    items <- as.data.frame(matrix(x, ncol = k))
+    items[1, 1] <- NA_integer_
+    expected <- rowMeans(items, na.rm = TRUE)
+    expected[is.nan(expected)] <- NA_real_
+    expect_identical(row_mean(items), expected)
+    expect_identical(row_sum(items), rowSums(items, na.rm = TRUE))
+    expect_identical(row_mean(items, na.rm = FALSE), rowMeans(items))
+  }
+  for (k in c(4L, 16L, 17L)) {
+    d <- as.data.frame(matrix(
+      rep(c(1e16, -1e16, 1, 2, NA), length.out = k * 7),
+      7
+    ))
+    d[1, ] <- NA_real_
+    expected <- rowMeans(d, na.rm = TRUE)
+    expected[1] <- NA_real_
+    expect_identical(row_mean(d), expected)
+    expect_identical(row_sum(d), rowSums(d, na.rm = TRUE))
+  }
+})

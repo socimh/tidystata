@@ -634,3 +634,17 @@ test_that("as_numeric: factor levels follow the text missing and overflow rules"
   expect_identical(attr(out, "problems")$row, 3L)
   expect_identical(attr(out, "problems")$actual, "1e999")
 })
+
+test_that("late dictionary additions preserve repeated invalid positions", {
+  numbers <- c(paste0(1:10000, ".002"), "-0", "+3.", NA_character_)
+  expect_identical(destring(numbers), as.numeric(numbers))
+  expect_identical(1 / destring(numbers), 1 / as.numeric(numbers))
+  expect_warning(bad <- destring(c(numbers, "1.2.3")), "not a number")
+  expect_identical(attr(bad, "problems")$row, 10004L)
+  x <- c(rep("1", 262144L), "bad", "3.5", "bad", NA_character_)
+  expect_warning(parsed <- destring(x), "not numbers")
+  expect_identical(attr(parsed, "problems")$row, c(262145L, 262147L))
+  expect_identical(as.vector(tail(parsed, 4)), c(NA, 3.5, NA, NA))
+  y <- c(rep(2, 262144L), 1e-10, NaN, NA, -1e-10)
+  expect_identical(tail(tostring(y), 4), tostring(tail(y, 4)))
+})

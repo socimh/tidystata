@@ -37,3 +37,25 @@ test_that("mixed profiles retain typed ranges and respect categorical order", {
   expect_true(all(is.na(profile_data(d[0, ])$mean)))
   expect_equal(profile_data(d, doubled = x * 2)$mean, 6)
 })
+
+test_that("batch profiles agree with narrow profiles in mixed surveys", {
+  d <- data.frame(
+    value = c(1L, NA, -2147483647L, 2147483647L, 2L),
+    blank = rep(NA_integer_, 5),
+    tied = c(4L, 2L, 4L, 2L, NA),
+    day = as.Date("2020-01-01") + 0:4,
+    group = factor(c("b", "a", NA, "a", "b")),
+    text = c("a", "a", "b", NA, ""),
+    flag = c(TRUE, TRUE, NA, FALSE, FALSE)
+  )
+  attr(d$value, "label") <- "Measurement"
+  wide <- d[rep(seq_along(d), 40L)]
+  for (fun in list(profile_data, codebook)) {
+    expect_identical(fun(wide)[seq_along(d), ], fun(d))
+    expect_identical(fun(wide[0L, ])[seq_along(d), ], fun(d[0L, ]))
+  }
+  expect_identical(
+    codebook(wide, .detail = TRUE)[seq_along(d), ],
+    codebook(d, .detail = TRUE)
+  )
+})
