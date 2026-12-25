@@ -143,6 +143,11 @@
 * The frequency table help explains where empty-string rows appear and how
   they contribute to missing subtotals.
 
+## Tests
+
+* Tests no longer rely on `dB` being a nonlinear unit, which changes in the
+  next version of units (@Enchufa2, #16).
+
 # tidystata 0.4.3
 
 * Spearman p-values (`spearman()`, `pwcorr(.method = "spearman")`) no longer
