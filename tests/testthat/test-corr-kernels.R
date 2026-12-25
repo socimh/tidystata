@@ -1,25 +1,17 @@
-test_that("parallel summaries preserve order, signed zeros and extreme arithmetic", {
-  old <- options(tidystata.threads = 1L)
-  on.exit(options(old))
-  i <- seq_len(100000L)
+test_that("common Pearson samples retain pairwise arithmetic and counts", {
   d <- data.frame(
-    g = rep(c(8:1, NA_integer_, 0L), 10000),
-    x = rep(c(-0, 0, NA_real_, NaN, 1e16, -1e16, 1), length.out = length(i)),
-    y = as.double(i %% 113L),
-    z = rep(c(.Machine$double.xmax, Inf, -Inf, -0, NA_real_), 20000)
+    a = c(1e16, 1e16 + 2, 1e16 + 4, NA, 0),
+    b = c(4, 2, 5, 3, NaN),
+    c = c(8, 3, 1, 0, 1),
+    constant = 1
   )
-  compute <- function() {
-    list(
-      summ(d, .by = g, .sort = FALSE),
-      summ(d, x, y, .by = g, .stat = c("mean", "sd")),
-      summ(d, y, .by = g, .stat = "mean")
-    )
+  for (rows in list(1:5, 1L, integer(), 4:5)) {
+    x <- d[rows, ]
+    expected <- pwcorr(x[stats::complete.cases(x), ], .adjust = "sidak")
+    expect_identical(pwcorr(x, .listwise = TRUE, .adjust = "sidak"), expected)
+    expected$p <- NULL
+    expect_identical(corr(x), expected)
   }
-  expected <- compute()
-  options(tidystata.threads = 2L)
-  actual <- compute()
-  expect_identical(actual, expected)
-  expect_identical(1 / actual[[1]]$min, 1 / expected[[1]]$min)
 })
 
 test_that("listwise correlations keep pair order and exact centers across threads", {
@@ -47,4 +39,15 @@ test_that("invalid thread settings fall back to one with a single warning", {
   expect_identical(actual, expected)
   expect_no_warning(actual <- corr(d))
   expect_identical(actual, expected)
+})
+
+test_that("ungrouped Pearson results match grouped results for complete rows", {
+  d <- data.frame(x = 1:12, y = rep(c(1L, 2L, NA), 4), z = rep(c(-2L, 4L), 6))
+  a <- corr(d)
+  b <- corr(transform(d, group = 1L), .by = group)
+  b$group <- NULL
+  expect_identical(a, b)
+  expect_identical(a, corr(d, x, y, z))
+  expect_identical(a, corr(transform(d, x = as.double(x))))
+  expect_identical(a$n, rep(8L, 3))
 })

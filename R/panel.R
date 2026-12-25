@@ -26,6 +26,7 @@
 #'     level order, so an unused level is a gap.
 #'
 #'   Missing times give missing results, except for zero-order differences.
+#'   An infinite time has no earlier or later period.
 #'   Text and unordered factors are not accepted, because their sorted order
 #'   need not be the time order (`"W10"` sorts before `"W2"`); convert them
 #'   first, for example with `as.numeric(as.character(year))` or
@@ -237,7 +238,12 @@ panel_rows <- function(
     }
   }
   panel_check_unique(period, time, call, within_id)
-  match(period - shift, period, incomparables = NA)
+  rows <- match(period - shift, period, incomparables = NA)
+  if (shift != 0) {
+    # An infinite period less a shift is unchanged; it has no earlier row.
+    rows[rows == seq_along(rows)] <- NA_integer_
+  }
+  rows
 }
 
 # Time as a whole-period index.

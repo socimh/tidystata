@@ -23,8 +23,8 @@ mean zero or more, exactly one, and one or more characters, respectively.
 Use \code{^} and \code{$} anchors to require a complete name or label match.}
 }
 \value{
-A table with one row per selected variable and a character \code{name}
-column. A character \code{label} column is added only when at least one selected
+A table with one row per selected variable and a character
+\code{variable} column. A character \code{label} column is added only when at least one selected
 variable has a usable label; unlabelled variables then have \code{NA} labels.
 Search returns only matching rows in selection order, with the same columns
 as the selected variable list. Tables preserve the input's data.frame,
@@ -74,7 +74,6 @@ Other inspection functions:
 \code{\link[=codebook]{codebook()}},
 \code{\link[=misstable]{misstable()}},
 \code{\link{names}},
-\code{\link[=profile_data]{profile_data()}},
 \code{\link[=var_type]{var_type()}}
 }
 \concept{inspection functions}

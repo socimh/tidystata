@@ -46,9 +46,9 @@ tab2(
   .wt = NULL,
   .wt_type = c("frequency", "analytic"),
   .chi2 = FALSE,
-  .pct = c("none", "row", "column", "overall"),
+  .pct = c("none", "row", "column", "cell"),
   .drop = TRUE,
-  .fisher = FALSE,
+  .exact = FALSE,
   .missing = TRUE
 )
 
@@ -61,9 +61,9 @@ fre2(
   .wt = NULL,
   .wt_type = c("frequency", "analytic"),
   .chi2 = FALSE,
-  .pct = c("none", "row", "column", "overall"),
+  .pct = c("none", "row", "column", "cell"),
   .drop = TRUE,
-  .fisher = FALSE,
+  .exact = FALSE,
   .missing = TRUE
 )
 
@@ -110,15 +110,16 @@ variables for cross-tabulation.}
 For one-way and joint tables, existing \code{\link[dplyr:group_by]{dplyr::group_by()}} groups are
 inherited unless \code{.by} is supplied. \code{tab2()} and \code{fre2()} require
 explicit \code{.by} to create separate cross-tables for each group. Grouping
-keys are not tabulated.}
+keys are not tabulated; a message says so when nothing else is selected.}
 
 \item{.desc}{If \code{TRUE}, sort categories by decreasing frequency within each
 group; missing categories remain last. Defaults to \code{FALSE}.}
 
 \item{.group_order}{Order group blocks by \code{"keys"} (default) or decreasing
 \code{"frequency"} (weighted totals when weights are supplied). Groups with
-any missing key follow complete-key groups; within each set, frequency
-ties follow key order. Does not change category order within groups.}
+any missing key, including an empty string, follow complete-key groups.
+Within each set, frequency ties follow key order. Does not change
+category order within groups.}
 
 \item{.total}{If \code{TRUE}, add totals, as in the corresponding \code{fre()} family
 function. Defaults to \code{FALSE} for \code{tab()}, \code{tab1()}, and \code{tab2()}; the
@@ -164,14 +165,14 @@ cross-tabulation. Defaults to \code{FALSE}.}
 cross-tabulations. Analytic weights are not supported for this test.}
 
 \item{.pct}{For wide tables, return counts (\code{"none"}, the default) or
-numeric percentages of the displayed \code{"row"}, \code{"column"}, or \code{"overall"}
+numeric percentages of the displayed \code{"row"}, \code{"column"}, or \code{"cell"}
 table total, on a 0–100 scale.}
 
-\item{.fisher}{Report a two-sided Fisher exact test. After removing
+\item{.exact}{Report a two-sided Fisher exact test. After removing
 zero margins, each table must be 2 by 2. Use unweighted data or whole
 frequency weights. As for \code{.chi2}, visible missing categories count.
 Stata also supports exact tests of larger tables.
-The \code{"fisher"} attribute contains \code{p_value}, the conditional \code{odds_ratio}
+The \code{"exact"} attribute contains \code{p}, the conditional \code{odds_ratio}
 and 95\% limits \code{conf_low} and \code{conf_high}. Flextables use a footer.}
 }
 \value{
@@ -197,7 +198,7 @@ three or more variables, \code{tab()} counts their joint combinations, while
 
 Results are ungrouped and retain the input table class where supported.
 For non-flextable output, chi-square results are stored in the \code{"chi2"}
-attribute, with \code{statistic}, \code{df}, \code{p_value}, \code{cramers_v}, and \code{n}.
+attribute, with \code{statistic}, \code{df}, \code{p}, \code{cramers_v}, and \code{n}.
 Flextables display these results in a footer instead.
 }
 \description{
@@ -280,8 +281,11 @@ marginal total row and column. \code{fre()} and \code{fre1()} display value labe
 headers. \code{tab()} and \code{tab1()} retain underlying category codes and types. Totals
 may convert a category column to character or introduce a \code{total} label column.
 Distinct category codes remain separate even if their labels coincide.
-When a column contains the text \code{"NA"}, cross-tabs use \code{"<missing>"}
-for ordinary missing values, with a numeric suffix if needed.
+When a column or grouping key contains the text \code{"NA"}, cross-tabs use
+\code{"<missing>"} for ordinary missing values in that column's headers or
+group names, with a numeric suffix if needed. \code{tab2()} and \code{fre2()} use
+\code{"<empty>"} for an empty-string column category. If different groups still
+have identical display names, later names receive a numbered suffix.
 Stacked frequency tables display tags such as \code{.a} when values are
 converted to text.
 
@@ -291,7 +295,7 @@ For each pair and group, \code{.pct} divides counts (weighted when requested)
 by the corresponding total after \code{.flip} and sample selection.
 Zero denominators give \code{NA}. With margins, row percentages show the overall
 column distribution in the bottom row. Column percentages show the overall
-row distribution in the last column. Overall percentages use the grand
+row distribution in the last column. Cell percentages use the grand
 total throughout. Tests always use counts before adding margins.
 
 With \code{.chi2 = TRUE}, Pearson's chi-square test uses the
@@ -355,7 +359,7 @@ result <- tab2(lifeexp, region, high = lexp >= 70, .chi2 = TRUE)
 attr(result, "chi2")
 
 trial <- data.frame(arm = rep(1:2, each = 4), yes = c(1, 1, 1, 0, 1, 0, 0, 0))
-tab2(trial, arm, yes, .fisher = TRUE)
+tab2(trial, arm, yes, .exact = TRUE)
 
 tab(factor(c("a", "a"), levels = c("a", "b")), .drop = FALSE)
 

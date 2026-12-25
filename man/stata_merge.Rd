@@ -40,7 +40,9 @@ If given, every row must be in one of these groups, otherwise
 \item{generate}{Name of the result column, \code{".merge"} by default. Use \code{NULL}
 to omit it (Stata's \code{nogenerate}).}
 
-\item{report}{If \code{TRUE} (default), print the match report as a message.}
+\item{report}{If \code{TRUE} (default), print the match report as a message. As
+in Stata, groups excluded by \code{keep} are reported as 0. If an \code{assert}
+check fails, the report counts every group.}
 }
 \value{
 An ungrouped merged table in the data.frame, tibble, or data.table
@@ -51,7 +53,7 @@ levels \code{"master only"}, \code{"using only"}, and \code{"matched"}.
 \description{
 \code{stata_merge()} joins \code{using} onto \code{.data} like Stata's \code{merge}. It checks
 the stated key relationship first, keeps master, using and matched rows by
-default, reports how many rows fell into each group, and records the result
+default, reports how many rows it kept in each group, and records the result
 in a \code{.merge} column (Stata's \verb{_merge}).
 }
 \details{

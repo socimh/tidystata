@@ -5,7 +5,7 @@ test_that("milestone variables searches attribute labels without a label column"
     variables(d)$label,
     c(NA_character_, "Annual household resources")
   )
-  expect_identical(variables_search(d, "household")$name, "income")
+  expect_identical(variables_search(d, "household")$variable, "income")
 })
 
 .milestone_label <- function(x, label) {
@@ -69,7 +69,7 @@ for (.scenario in names(.milestone_metadata_cases)) {
     before <- unserialize(serialize(d, NULL))
     out <- variables(d)
     expect_identical(class(out), class(d))
-    expect_identical(out$name, names(d))
+    expect_identical(out$variable, names(d))
     labels <- lapply(d, attr, which = "label", exact = TRUE)
     expected <- vapply(
       labels,
@@ -177,21 +177,21 @@ for (.scenario in names(.milestone_search_cases)) {
       tidyselect::all_of(vars)
     )
     expect_s3_class(out, "tbl_df")
-    expect_identical(out$name, case[[2]])
+    expect_identical(out$variable, case[[2]])
     expect_identical(.milestone_search_data, before)
   })
 }
 
 test_that("milestone variables empty and reordered selection retain their metadata", {
   expect_identical(
-    variables(.milestone_search_data, tidyselect::all_of(character()))$name,
+    variables(.milestone_search_data, tidyselect::all_of(character()))$variable,
     character()
   )
   expect_identical(
-    variables(.milestone_search_data, region, id)$name,
+    variables(.milestone_search_data, region, id)$variable,
     c("region", "id")
   )
-  expect_identical(variables_search(data.frame(), "*")$name, character())
+  expect_identical(variables_search(data.frame(), "*")$variable, character())
 })
 
 # Public-contract regressions, independent of implementation helpers.
@@ -232,14 +232,14 @@ for (.bad_query in list(
 
 test_that("variables_search preserves empty-string all-variable search", {
   d <- tibble::tibble(z = 1:2, a = 3:4)
-  expect_identical(variables_search(d, "")$name, c("z", "a"))
+  expect_identical(variables_search(d, "")$variable, c("z", "a"))
 })
 
 test_that("variables_search accepts letter ranges without numeric-coercion warnings", {
   d <- tibble::tibble(item_a = 1:2, item_b = 3:4, item_c = 5:6, item_z = 7:8)
   before <- d
   expect_no_warning(out <- variables_search(d, "^item_[a-c]$"))
-  expect_identical(out$name, c("item_a", "item_b", "item_c"))
+  expect_identical(out$variable, c("item_a", "item_b", "item_c"))
   expect_identical(d, before)
 })
 

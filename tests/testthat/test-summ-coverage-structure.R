@@ -38,7 +38,7 @@ for (function_name in "summ") {
         input <- tibble::tibble(second = c(2, 4), first = c(6, 8))
         out <- api(input, .type = "table", .stat = "mean")
         expect_s3_class(out, "tbl_df")
-        expect_equal(out$name, c("second", "first"))
+        expect_equal(out$variable, c("second", "first"))
         expect_equal(out$mean, c(3, 7))
       }
     )
@@ -75,7 +75,7 @@ for (function_name in "summ") {
         x <- c(first = 2, second = 4, last = 9)
         out <- api(x, .stat = c("n", "unique", "mean"))
         expect_equal(nrow(out), 1L)
-        expect_equal(out$name, "x")
+        expect_equal(out$variable, "x")
         expect_equal(out$n, 3)
         expect_equal(out$unique, 3)
         expect_equal(out$mean, 5)
@@ -92,7 +92,7 @@ for (function_name in "summ") {
       ),
       {
         out <- api(c(2, 4, 9), .stat = c("min", "max"))
-        expect_match(out$name, "^c\\(")
+        expect_match(out$variable, "^c\\(")
         expect_equal(out$min, 2)
         expect_equal(out$max, 9)
       }
@@ -119,7 +119,7 @@ for (function_name in "summ") {
         )
         expect_equal(out$n, c(1, 3))
         expect_equal(out$missing, c(1, 0))
-        expect_equal(out$valid_pct, c(.5, 1))
+        expect_equal(out$valid_pct, c(50, 100))
         expect_equal(out$mean, c(0, 2 / 3))
         expect_equal(out$sum, c(0, 2))
         expect_equal(out$sd, c(NA_real_, sqrt(1 / 3)))
@@ -140,7 +140,7 @@ for (function_name in "summ") {
           out <- api(tibble::tibble(x = x), .stat = c("n", "mean", "sum")),
           "factor"
         )
-        expect_equal(out$name, "**x")
+        expect_equal(out$variable, "**x")
         expect_equal(out$n, 3)
         expect_equal(out$mean, 5 / 3)
         expect_equal(out$sum, 5)
@@ -164,7 +164,7 @@ for (function_name in "summ") {
           ),
           "factor"
         )
-        expect_equal(out$name, "**x")
+        expect_equal(out$variable, "**x")
         expect_equal(out$unique, 2)
         expect_equal(out$median, 3)
         expect_equal(out$mean, 7 / 3)
@@ -187,7 +187,7 @@ for (function_name in "summ") {
           out <- api(tibble::tibble(x = x), .stat = c("n", "unique", "mean")),
           "labelled"
         )
-        expect_equal(out$name, "*x")
+        expect_equal(out$variable, "*x")
         expect_equal(out$n, 3)
         expect_equal(out$unique, 2)
         expect_equal(out$mean, 50 / 3)
@@ -240,7 +240,7 @@ for (function_name in "summ") {
         )
         expect_equal(out$n, 2)
         expect_equal(out$missing, 4)
-        expect_equal(out$valid_pct, 1 / 3)
+        expect_equal(out$valid_pct, 100 / 3)
         expect_equal(out$sum, 3)
         expect_equal(out$mean, 1.5)
       }
@@ -330,7 +330,7 @@ for (function_name in "summ") {
         expect_equal(out$n, 3)
         expect_equal(out$unique, 2)
         expect_equal(out$missing, 1)
-        expect_equal(out$valid_pct, .75)
+        expect_equal(out$valid_pct, 75)
         expect_identical(out$mean, NA_real_)
       }
     )
@@ -568,7 +568,7 @@ for (function_name in "summ") {
           instant = as.POSIXct("2024-01-01", tz = "UTC") + c(0, 120)
         )
         out <- api(input, .type = "table", .stat = c("n", "missing", "mean"))
-        expect_equal(out$name, c("x", "day", "instant"))
+        expect_equal(out$variable, c("x", "day", "instant"))
         expect_equal(out$n, c(2, 2, 2))
         expect_equal(out$missing, c(0, 0, 0))
         expect_type(out$n, "integer")
@@ -618,7 +618,7 @@ for (function_name in "summ") {
         )
         out <- api(input, .by = g, .type = "table", .stat = c("n", "mean"))
         expect_equal(nrow(out), 0L)
-        expect_named(out, c("g", "name", "type", "n", "mean"))
+        expect_named(out, c("g", "variable", "type", "n", "mean"))
         expect_type(out$g, "character")
         expect_type(out$mean, "character")
       }
@@ -639,7 +639,7 @@ for (function_name in "summ") {
           score_b = c(6, 8)
         )
         out <- api(input, tidyselect::starts_with("score_"), .stat = "mean")
-        expect_equal(out$name, c("score_a", "score_b"))
+        expect_equal(out$variable, c("score_a", "score_b"))
         expect_equal(out$mean, c(2, 7))
       }
     )
@@ -659,7 +659,7 @@ for (function_name in "summ") {
           y = c(6, 8)
         )
         out <- api(input, -nuisance, .stat = "mean")
-        expect_equal(out$name, c("x", "y"))
+        expect_equal(out$variable, c("x", "y"))
         expect_equal(out$mean, c(2, 7))
       }
     )
@@ -677,7 +677,7 @@ for (function_name in "summ") {
         names(input) <- c("annual income", "\u5e74\u9f84")
         selected <- c("\u5e74\u9f84", "annual income")
         out <- api(input, tidyselect::all_of(selected), .stat = "mean")
-        expect_equal(out$name, selected)
+        expect_equal(out$variable, selected)
         expect_equal(out$mean, c(15, 3))
       }
     )
@@ -698,7 +698,7 @@ for (function_name in "summ") {
           positive = x > 1,
           .stat = c("n", "mean", "sum")
         )
-        expect_equal(out$name, c("squared", "positive"))
+        expect_equal(out$variable, c("squared", "positive"))
         expect_equal(out$n, c(3, 3))
         expect_equal(out$mean, c(7, 2 / 3))
         expect_equal(out$sum, c(21, 2))
@@ -717,7 +717,7 @@ for (function_name in "summ") {
       {
         input <- tibble::tibble(old = c(2, 4), other = c(6, 8))
         out <- api(input, renamed = old, .stat = "mean")
-        expect_equal(out$name, "renamed")
+        expect_equal(out$variable, "renamed")
         expect_equal(out$mean, 3)
         expect_named(input, c("old", "other"))
       }
@@ -738,7 +738,7 @@ for (function_name in "summ") {
         )
         expect_named(
           out,
-          c("name", "type", "p50", "mean", "median", "missing", "miss_n")
+          c("variable", "type", "p50", "mean", "median", "missing", "miss_n")
         )
         expect_equal(out$p50, 3)
         expect_equal(out$median, 3)
@@ -762,7 +762,7 @@ for (function_name in "summ") {
           .name = FALSE,
           .stat = "mean"
         )
-        expect_equal(out$name, c("x", "y"))
+        expect_equal(out$variable, c("x", "y"))
         expect_equal(out$mean, c(2, 6))
       }
     )
@@ -996,7 +996,7 @@ for (function_name in "summ") {
         out <- api(input, .stat = c("p25", "q1", "p50", "median", "p75", "q3"))
         expect_named(
           out,
-          c("name", "type", "p25", "q1", "p50", "median", "p75", "q3")
+          c("variable", "type", "p25", "q1", "p50", "median", "p75", "q3")
         )
         expect_equal(out$p25, "2024-12-30")
         expect_equal(out$q1, out$p25)

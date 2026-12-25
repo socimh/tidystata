@@ -15,7 +15,7 @@
 \alias{row_non_miss}
 \title{Calculate summaries across columns within each row}
 \usage{
-row_mean(..., na.rm = TRUE)
+row_mean(..., na.rm = TRUE, .min_n = 1L)
 
 row_sum(..., na.rm = TRUE)
 
@@ -47,6 +47,11 @@ grouped \code{mutate()}, selections and values refer to the current group.}
 omit missing values; if \code{FALSE}, any missing input makes that row's result
 missing. Count helpers (\code{row_unique()}, \code{row_nvals()}, \code{row_miss()},
 \code{row_non_miss()}) reject \code{na.rm}.}
+
+\item{.min_n}{For \code{row_mean()}, the minimum number of observed values per
+row (a whole number from 1 to the number of selected columns, default 1).
+Rows with fewer observations
+return a typed \code{NA}. With \code{na.rm = FALSE}, every value must also be present.}
 
 \item{.values}{For \code{row_min()} and \code{row_max()}, additional values to compare
 with selected columns: a vector, or a list of vectors. Each must have
@@ -166,6 +171,7 @@ elements are observed.
 \examples{
 tb <- tibble::tibble(x = c(1, 2, NA), y = c(3, NA, NA))
 row_mean(tb)
+row_mean(tb, .min_n = 2)
 
 row_sum(tb)
 

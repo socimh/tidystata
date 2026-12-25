@@ -39,22 +39,22 @@ test_that("Fisher and Pearson use observed counts before percentages", {
     .pct = "row",
     .drop = FALSE,
     .chi2 = TRUE,
-    .fisher = TRUE
+    .exact = TRUE
   ))
   expect_true(is.na(z[[2]][3]))
   expect_equal(attr(z, "chi2")$statistic, 2)
-  exact <- attr(z, "fisher")
-  expect_equal(exact$p_value, 34 / 70)
+  exact <- attr(z, "exact")
+  expect_equal(exact$p, 34 / 70)
   ref <- stats::fisher.test(matrix(c(3, 1, 1, 3), 2))
   expect_equal(exact$odds_ratio, unname(ref$estimate))
   expect_equal(c(exact$conf_low, exact$conf_high), as.numeric(ref$conf.int))
-  expect_error(tab2(d, a, b, .fisher = TRUE, .wt = w / 2), "whole")
+  expect_error(tab2(d, a, b, .exact = TRUE, .wt = w / 2), "whole")
   expect_error(
-    tab2(d, a, b, .fisher = TRUE, .wt = w, .wt_type = "analytic"),
+    tab2(d, a, b, .exact = TRUE, .wt = w, .wt_type = "analytic"),
     "whole"
   )
-  expect_error(tab2(d[1:2, ], a, b, .fisher = TRUE), "nonempty")
-  expect_null(attr(tab2(d, a, b), "fisher"))
+  expect_error(tab2(d[1:2, ], a, b, .exact = TRUE), "nonempty")
+  expect_null(attr(tab2(d, a, b), "exact"))
 })
 
 test_that("frequency tables include missing responses with eligible weights", {
@@ -77,10 +77,10 @@ test_that("frequency tables include missing responses with eligible weights", {
 test_that("Fisher can include missing responses in a two by two table", {
   d <- tibble::tibble(x = c(1, 1, NA, NA), y = c(1, 2, 1, 2))
   expect_message(
-    out <- fre2(d, x, y, .fisher = TRUE),
+    out <- fre2(d, x, y, .exact = TRUE),
     "Missing categories are included"
   )
-  expect_equal(attr(out, "fisher")$p_value, 1)
+  expect_equal(attr(out, "exact")$p, 1)
 })
 
 test_that("zero-count expansion does not invent blank missing categories", {
@@ -142,4 +142,80 @@ test_that("empty strings display first and enter missing subtotals", {
     expect_equal(out$n[category %in% "Valid Total"], 2)
     expect_equal(out$n[category %in% "Missing Total"], 3)
   }
+})
+
+test_that("grouped cross-tabs distinguish literal NA from missing keys", {
+  d <- data.frame(
+    g = c("NA", NA, "<missing>", "NA", NA),
+    a = c(1, 1, 2, 2, 2),
+    b = c(1, 0, 0, 1, 0)
+  )
+  for (fun in list(tab2, fre2)) {
+    out <- fun(d, a, b, .by = g)
+    expect_setequal(names(out), c("g = NA", "g = <missing>", "g = <missing>1"))
+    expect_identical(out[["g = NA"]], fun(d[d$g %in% "NA", ], a, b))
+    expect_identical(out[["g = <missing>1"]], fun(d[is.na(d$g), ], a, b))
+  }
+
+  d <- data.frame(
+    g = c("a, h = b", "a"),
+    h = c("c", "b, h = c"),
+    a = 1:2,
+    b = 1
+  )
+  out <- tab2(d, a, b, .by = c(g, h))
+  expect_length(out, 2L)
+  expect_identical(anyDuplicated(names(out)), 0L)
+})
+
+test_that("frequency ordering puts incomplete keys after complete keys", {
+  d <- data.frame(
+    g = c("", "a", "", "b", NA),
+    h = 1L,
+    x = 1:5,
+    w = c(3, 1, 3, 2, 4)
+  )
+  for (fun in list(tab, fre)) {
+    out <- fun(d, x, .by = g, .group_order = "frequency")
+    expect_identical(unique(out$g), c("a", "b", "", NA))
+    out <- fun(d, x, .by = c(h, g), .wt = w, .group_order = "frequency")
+    expect_identical(unique(out$g), c("b", "a", "", NA))
+  }
+  d$g <- factor(d$g)
+  out <- tab(d, x, .by = g, .group_order = "frequency")
+  expect_identical(as.character(unique(out$g)), c("a", "b", "", NA))
+})
+
+test_that("frequency ordering breaks ties among tagged and NaN keys by key order", {
+  d <- data.frame(g = c(haven::tagged_na("b"), haven::tagged_na("a")), x = 1:2)
+  keys <- tab(d, x, .by = g)
+  out <- tab(d, x, .by = g, .group_order = "frequency")
+  expect_identical(haven::na_tag(out$g), haven::na_tag(keys$g))
+  expect_identical(haven::na_tag(out$g), c("a", "b"))
+  nan <- data.frame(g = c(NaN, NA), x = 1:2)
+  keys <- tab(nan, x, .by = g)
+  out <- tab(nan, x, .by = g, .group_order = "frequency")
+  expect_identical(is.nan(out$g), is.nan(keys$g))
+})
+
+test_that("frequency and cross-tables write ordinary magnitudes in full", {
+  d <- tibble::tibble(
+    x = c(1e-4, 50000, 100000, -2e6, 1e200),
+    g = c(1, 1, 2, 2, 2)
+  )
+  text <- c("-2000000", "0.0001", "50000", "100000", "1e+200")
+  expect_identical(fre(d, x)$x, c(text, "Total"))
+  expect_identical(fre1(d, x)$x$value, c(text, "Total"))
+  expect_named(tab2(d, g, x)[-1], text)
+  expect_identical(fre2(d, x, g)[[1]], c(text, "total"))
+})
+
+test_that("cross-tables separate decimals that share fifteen digits", {
+  d <- tibble::tibble(k = 1:3, x = c(0.3, 0.1 + 0.2, 0.5))
+  out <- tab2(d, k, x)
+  expect_named(out, c("k \\ x", "0.3", "0.30000000000000004", "0.5"))
+  expect_identical(unname(as.matrix(out[-1])), diag(1L, 3L))
+  expect_identical(names(fre2(d, k, x))[2:4], names(out)[-1])
+  d$x <- haven::labelled(d$x, c(Third = 0.3))
+  expect_named(tab2(d, k, x), names(out))
 })

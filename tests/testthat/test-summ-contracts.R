@@ -53,7 +53,7 @@ for (alias in c("missing", "p25", "p50", "p75")) {
       # Stata percentiles: 4 * 0.25 is whole, so p25 averages 1 and 3.
       expected <- switch(requested, missing = 1, p25 = 2, p50 = 4, p75 = 6)
       out <- summ(tibble::tibble(x = x), .stat = requested, .name = TRUE)
-      expect_named(out, c("name", "type", requested))
+      expect_named(out, c("variable", "type", requested))
       expect_equal(out[[requested]], expected)
     })
   })
@@ -67,7 +67,7 @@ test_that("summary aliases coexist with canonical names and preserve request ord
   )
   expect_named(
     out,
-    c("name", "type", "p50", "median", "missing", "miss_n", "sum")
+    c("variable", "type", "p50", "median", "missing", "miss_n", "sum")
   )
   expect_equal(unlist(out[3:7], use.names = FALSE), c(2, 2, 1, 1, 4))
 })
@@ -113,7 +113,7 @@ test_that("grouped summaries retain all-missing groups and missing keys", {
 
 test_that("zero-row summaries retain one row per numeric column", {
   out <- summ(tibble::tibble(x = numeric(), y = integer()))
-  expect_equal(out$name, c("x", "y"))
+  expect_equal(out$variable, c("x", "y"))
   expect_equal(out$n, c(0, 0))
   expect_true(all(is.na(out$mean)))
 })
@@ -126,7 +126,7 @@ test_that("zero-row grouped summaries do not invent groups", {
     .name = TRUE
   )
   expect_equal(nrow(out), 0L)
-  expect_true(all(c("g", "name", "n", "mean") %in% names(out)))
+  expect_true(all(c("g", "variable", "n", "mean") %in% names(out)))
 })
 
 test_that("summary rejects unknown statistic names clearly", {
@@ -180,7 +180,7 @@ test_that("mixed table summaries retain missing numeric rows alongside dates", {
     d = as.Date("2024-01-01") + 0:1
   )
   expect_warning(out <- summ(df, .type = "table"), "entirely missing")
-  expect_equal(out$name, c("x", "d"))
+  expect_equal(out$variable, c("x", "d"))
   expect_equal(out$n, c(0, 2))
   expect_identical(out$mean, c(NA_character_, "2024-01-01"))
 })
@@ -190,7 +190,7 @@ test_that("zero-row mixed table summaries keep numeric and date rows", {
     tibble::tibble(x = numeric(), d = as.Date(character())),
     .type = "table"
   )
-  expect_equal(out$name, c("x", "d"))
+  expect_equal(out$variable, c("x", "d"))
   expect_equal(out$n, c(0, 0))
   expect_identical(out$min, c(NA_character_, NA_character_))
 })
@@ -240,12 +240,12 @@ test_that("tabstat keeps default and explicit detail requests distinct", {
 
 test_that("tabstat names vector symbols, expressions and piped values", {
   values <- c(1, 3)
-  expect_identical(tabstat(values, .name = TRUE)$name, "values")
-  expect_identical(tabstat(c(1, 3), .name = TRUE)$name, "c(1, 3)")
+  expect_identical(tabstat(values, .name = TRUE)$variable, "values")
+  expect_identical(tabstat(c(1, 3), .name = TRUE)$variable, "c(1, 3)")
   # magrittr passes the value as `.`, which is reported as `value`.
   piped <- values %>% tabstat(.name = TRUE)
-  expect_identical(piped$name, "value")
-  expect_identical((values |> tabstat(.name = TRUE))$name, "values")
+  expect_identical(piped$variable, "value")
+  expect_identical((values |> tabstat(.name = TRUE))$variable, "values")
   table <- tabstat(values, .type = "table", .name = TRUE)
   expect_identical(class(table), "data.frame")
   expect_identical(table$mean, 2)
@@ -290,7 +290,7 @@ test_that("tabstat forwards grouped selections, weights and output controls", {
       .type = "table"
     )
     expect_identical(out, expected)
-    expect_identical(out$name, c("y", "twice", "y"))
+    expect_identical(out$variable, c("y", "twice", "y"))
   }
   mixed <- tibble::tibble(x = 1:2, day = as.Date("2024-01-01") + 0:1)
   expect_identical(
@@ -350,7 +350,7 @@ test_that("labelled columns summarise their codes in place", {
     g = data$g
   )
   # Only the name marker and type label distinguish labelled variables.
-  drop_type <- function(out) out[setdiff(names(out), c("name", "type"))]
+  drop_type <- function(out) out[setdiff(names(out), c("variable", "type"))]
   for (args in list(list(.detail = TRUE), list(.by = quote(g)))) {
     call <- function(d) rlang::inject(summ(d, spss, tagged, !!!args))
     # summ() notes that labelled variables are summarised by their codes.

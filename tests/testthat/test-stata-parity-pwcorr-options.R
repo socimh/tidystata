@@ -42,6 +42,37 @@ test_that("pwcorr() options and spearman() match Stata", {
   }
 })
 
+test_that("bare Spearman selections retain complete samples and pair order", {
+  d <- data.frame(
+    x = c(1L, 1L, 3L, 4L, 5L, NA, 7L),
+    y = c(2, 4, 1, NA, 7, 3, 6),
+    z = c(TRUE, FALSE, FALSE, TRUE, TRUE, TRUE, NA)
+  )
+  for (sample in list(d, d[0, ], tibble::as_tibble(d))) {
+    for (pairwise in c(TRUE, FALSE)) {
+      for (wide in c(TRUE, FALSE)) {
+        reference <- spearman(
+          sample,
+          z,
+          x,
+          y,
+          .by = NULL,
+          .wide = wide,
+          .pairwise = pairwise
+        )
+        expect_identical(
+          spearman(sample, z, x, y, .wide = wide, .pairwise = pairwise),
+          reference
+        )
+      }
+    }
+  }
+  expect_identical(spearman(d, y, x)$n, 5L)
+  expect_identical(spearman(d)$n, rep(4L, 3L))
+  expect_identical(spearman(d, .pairwise = TRUE)$n, rep(5L, 3L))
+  expect_identical(spearman(d, y, x, .wide = TRUE)$y[2], spearman(d, y, x)$r)
+})
+
 test_that("spearman() matches Stata with ties and small samples", {
   ties <- stata_fixture("spearman-ties-input")
   expected <- stata_fixture("spearman-ties-output")

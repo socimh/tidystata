@@ -77,8 +77,10 @@ and full original values. Empty strings, \code{"NA"} and \code{"."} become missi
 without a warning. \code{"NaN"} becomes \code{NaN}.
 Date strings are invalid; parse them with \code{\link[=as.Date]{as.Date()}} or \code{lubridate::ymd()}.
 
-Factors give their numeric level values only when every level, including
-unused levels, parses as a number. Otherwise they give their integer codes.
+Factors give their numeric level values when every level, including
+unused levels, is a number or missing text such as \code{""}. Levels that
+overflow become \code{NA} with a warning, as in text. Otherwise factors give
+their integer codes.
 Labelled vectors use their stored values, parsing text as above. SPSS
 user-missing codes remain values, and tagged missing values retain their tags.
 Lists, raw vectors and complex vectors give \code{NA} for each element.

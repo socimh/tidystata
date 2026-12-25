@@ -439,7 +439,7 @@ test_that("summ: Date vector input", {
 test_that("summ: multiple variables retain identities and statistics", {
   df <- tibble::tibble(x = 1:3, y = c(2, NA, 6), z = c(-1, 0, 1))
   result <- summ(df, .stat = c("n", "mean", "sum"))
-  expect_identical(result$name, c("x", "y", "z"))
+  expect_identical(result$variable, c("x", "y", "z"))
   expect_equal(result$n, c(3, 2, 3))
   expect_equal(result$mean, c(2, 4, 0))
   expect_equal(result$sum, c(6, 8, 0))
@@ -449,7 +449,7 @@ test_that("summ: many variables (50+)", {
   df <- tibble::as_tibble(replicate(50, 1:3), .name_repair = "minimal")
   names(df) <- paste0("var", 1:50)
   result <- summ(df)
-  expect_identical(result$name, names(df))
+  expect_identical(result$variable, names(df))
   expect_equal(result$n, rep(3, 50))
   expect_equal(result$mean, rep(2, 50))
 })
@@ -495,21 +495,21 @@ test_that("summ: .name=FALSE with single variable", {
   withr::local_preserve_seed()
   df <- tibble::tibble(x = rnorm(100))
   result <- summ(df, .name = FALSE)
-  expect_false("name" %in% names(result))
+  expect_false("variable" %in% names(result))
 })
 
 test_that("summ: .name=TRUE with single variable", {
   withr::local_preserve_seed()
   df <- tibble::tibble(x = rnorm(100))
   result <- summ(df, .name = TRUE)
-  expect_true("name" %in% names(result))
+  expect_true("variable" %in% names(result))
 })
 
 test_that("summ: .name=FALSE with multiple variables", {
   withr::local_preserve_seed()
   df <- tibble::tibble(x = rnorm(100), y = rnorm(100))
   result <- summ(df, .name = FALSE)
-  expect_true("name" %in% names(result))
+  expect_true("variable" %in% names(result))
 })
 
 # ============================================================================
@@ -614,7 +614,7 @@ test_that("summary historical missingness and type cases stay supported", {
   expect_identical(result$max, Inf)
   expect_true(is.nan(result$mean))
   expect_equal(summ(c(1, NA, 2), .stat = "sum")$sum, 3)
-  expect_false("name" %in% names(summ(1:3, .name = FALSE)))
+  expect_false("variable" %in% names(summ(1:3, .name = FALSE)))
   dates <- as.POSIXct(c("2024-01-01", "2024-01-02"), tz = "UTC")
   calendar <- summ(dates)
   expect_match(calendar$mean, "2024-01-01 12:00")
@@ -639,7 +639,7 @@ test_that("named constants are computed and grouping keys are never measured", {
   expect_error(summ(tb, other = girl, .by = girl), "Grouping column `girl`")
   expect_error(tab(tb, other = girl, .by = girl), "Grouping column `girl`")
   kept <- summ(tb, tidyselect::where(is.numeric), .by = girl, .name = TRUE)
-  expect_identical(kept$name, c("score", "score"))
+  expect_identical(kept$variable, c("score", "score"))
 })
 
 test_that("calendar spreads are difftime columns with one unit per column", {
@@ -699,10 +699,10 @@ test_that("table mode keeps numeric spreads and records their unit", {
 
 test_that("a vector piped with magrittr is named value", {
   piped <- c(1, 2, 3) %>% summ(.name = TRUE, .stat = "mean")
-  expect_identical(piped$name, "value")
+  expect_identical(piped$variable, "value")
   native <- c(1, 2, 3) |> summ(.name = TRUE, .stat = "mean")
-  expect_identical(native$name, "c(1, 2, 3)")
-  expect_identical(summ(c(1, 2), .name = TRUE)$name, "c(1, 2)")
+  expect_identical(native$variable, "c(1, 2, 3)")
+  expect_identical(summ(c(1, 2), .name = TRUE)$variable, "c(1, 2)")
 })
 
 test_that(".by expressions give an actionable error", {
@@ -756,7 +756,7 @@ test_that("summary percentile names retain requested order and Stata values", {
   x <- c(-9, 0, 3, 8, 24, NA_real_)
   requested <- c("p97.5", "p0", "p2.5", "q1", "p25", "p100", "p97.5")
   out <- summ(x, .stat = requested, .name = TRUE)
-  expect_named(out, c("name", "type", unique(requested)))
+  expect_named(out, c("variable", "type", unique(requested)))
   expect_equal(
     unlist(out[unique(requested)], use.names = FALSE),
     unname(stats::quantile(
@@ -788,7 +788,7 @@ test_that("summary percentile names retain requested order and Stata values", {
     ),
     "Grouping column.*renamed"
   )
-  expect_named(by_percentile, c(".p2.5", "name", "type", "p2.5"))
+  expect_named(by_percentile, c(".p2.5", "variable", "type", "p2.5"))
   # Groups are sorted by key by default: "a" (x = 10) before "b" (x = 0).
   expect_equal(by_percentile$.p2.5, c("a", "b"))
   expect_equal(by_percentile$p2.5, c(10, 0))
@@ -805,7 +805,7 @@ test_that("sorted mixed summaries preserve selection order across type families"
   )
   out <- summ(input, day, x, .by = g, .type = "table", .sort = TRUE)
   expect_equal(out$g, c("a", "a", "b", "b"))
-  expect_equal(out$name, c("day", "x", "day", "x"))
+  expect_equal(out$variable, c("day", "x", "day", "x"))
   grouped <- dplyr::group_by(input, g)
   expect_equal(summ(grouped, x, .sort = TRUE)$g, c("a", "b"))
   zero <- summ(input[0, ], .by = g, .sort = TRUE, .drop_empty = TRUE)
@@ -835,7 +835,7 @@ test_that("summary sorting uses key values and preserves measured-variable order
       rep(c("high", "low", "low", NA), each = 2)
     )
     expect_equal(out$h, rep(c(1, 1, 2, 0), each = 2))
-    expect_equal(out$name, rep(c("y", "x"), 4))
+    expect_equal(out$variable, rep(c("y", "x"), 4))
     expect_equal(
       fn(input, .missing = TRUE, x, .by = g, .stat = "n", .sort = FALSE)$g,
       input$g[c(1, 2, 4)]
@@ -878,7 +878,7 @@ test_that("summary empty-row removal is independent of missing-key removal", {
       .sort = TRUE
     )
     expect_equal(combined$g, c("a", "b"))
-    expect_equal(combined$name, c("x", "day"))
+    expect_equal(combined$variable, c("x", "day"))
     expect_error(fn(input, .drop_empty = 1), "must be `TRUE` or `FALSE`")
   }
   expect_warning(
@@ -905,9 +905,9 @@ test_that("summary defaults sort groups like tab and hide a single name", {
     as.character(summ(dplyr::group_by(d, edu), x)$edu),
     c(levels, NA)
   )
-  expect_false("name" %in% names(out))
-  expect_true("name" %in% names(summ(d, x, .by = edu, .name = TRUE)))
-  expect_true("name" %in% names(summ(dplyr::mutate(d, y = x), .by = edu)))
+  expect_false("variable" %in% names(out))
+  expect_true("variable" %in% names(summ(d, x, .by = edu, .name = TRUE)))
+  expect_true("variable" %in% names(summ(dplyr::mutate(d, y = x), .by = edu)))
   expect_identical(
     as.character(summ(d, x, .by = edu, .sort = FALSE)$edu),
     c("high", "middle", NA, "low")
@@ -952,7 +952,7 @@ test_that("mixed calendar tables retain documented shared-column types", {
   expect_identical(separate$numeric$mean, 2)
   piped <- 1:3 %>% summ(.name = TRUE, .stat = "mean")
   # Magrittr placeholders are named `value` (see test-problems2-low.R).
-  expect_identical(piped$name, "value")
+  expect_identical(piped$variable, "value")
   expect_identical(piped$mean, 2)
 })
 
@@ -1033,4 +1033,46 @@ test_that("tabstat preserves missing group keys while omitting missing measureme
   expect_equal(out$g, c("A", NA))
   expect_equal(out$mean, c(1, 3))
   expect_equal(tabstat(d, x, .by = g, .missing = FALSE)$mean, 1)
+})
+
+test_that("mixed tables write large round statistics in full", {
+  d <- tibble::tibble(
+    x = c(100000, 100000, 1e200),
+    day = as.Date("2024-01-01") + 0:2
+  )
+  out <- summ(d, x, day, .type = "table")
+  expect_identical(out$min, c("100000", "2024-01-01"))
+  expect_identical(out$max, c("1e+200", "2024-01-03"))
+})
+
+test_that("summary column names match the other functions", {
+  d <- tibble::tibble(name = c("a", "a", "b"), variable = c("u", "v", "v"))
+  d$x <- c(1, NA, 3)
+  d$y <- 1:3
+  # A grouping column called `name` no longer collides with the result.
+  expect_no_message(out <- summ(d, x, y, .by = name))
+  expect_named(out[1:3], c("name", "variable", "type"))
+  expect_message(out <- summ(d, x, y, .by = variable), "renamed")
+  expect_named(out[1:3], c(".variable", "variable", "type"))
+  share <- summ(d, x, .stat = "valid_pct")$valid_pct
+  expect_equal(share, 200 / 3)
+})
+
+test_that("dates and numbers list the default statistics in one order", {
+  d <- tibble::tibble(
+    x = 1:3,
+    day = as.Date("2026-01-01") + 0:2,
+    stamp = as.POSIXct("2026-01-01", tz = "UTC") + 0:2
+  )
+  shown <- c("type", "n", "unique", "min", "mean", "sd", "max")
+  expect_named(summ(d, x), shown)
+  expect_named(summ(d, day), shown)
+  expect_named(summ(d, stamp), shown)
+  out <- suppressMessages(summ(d))
+  expect_identical(names(out$date), names(out$numeric))
+  # Detailed tables also share one order, without the unsupported statistics.
+  out <- suppressMessages(summ(d, .detail = TRUE))
+  shared <- setdiff(names(out$numeric), c("skew", "kurtosis", "sum"))
+  expect_identical(names(out$date), shared)
+  expect_identical(names(out$datetime), shared)
 })

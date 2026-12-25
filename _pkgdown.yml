@@ -54,13 +54,9 @@ articles:
   - starts_with("articles/stata-")
 
 reference:
-- title: "Coming from Stata"
-  contents:
-  - findit
 - title: "Inspect variables"
   contents:
   - codebook
-  - profile_data
   - browse
   - misstable
   - var_type
@@ -108,6 +104,9 @@ reference:
   - capture
   - timer
   - "%>%"
+- title: "Find R functions"
+  contents:
+  - findit
 - title: "Sample data"
   contents:
   - lifeexp

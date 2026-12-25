@@ -29,7 +29,8 @@
 #'
 #' @returns
 #' * `isid()`: `.data`, unchanged and invisibly, after a confirmation message.
-#' * `duplicates_report()`: a tibble with one row per number of copies:
+#' * `duplicates_report()`: a table in the input's table class, with one row per
+#'   number of copies:
 #'   `copies`, `observations` (rows with that many copies) and `surplus` (rows
 #'   beyond the first of each set).
 #' * `duplicates_tag()`: `.data` with an integer column of the number of other
@@ -148,21 +149,23 @@ duplicates_report <- function(.data, ...) {
     if (!is.null(runs)) {
       copies <- which(runs > 0L)
       observations <- copies * runs[copies]
-      return(tibble::tibble(
+      out <- tibble::new_tibble(list(
         copies = copies,
         observations = observations,
         surplus = observations - runs[copies]
       ))
+      return(table_restore(out, .data))
     }
   }
   copies <- key_copies(keys)
   levels <- sort(unique(copies))
   observations <- tabulate(copies)[levels]
-  tibble::tibble(
+  out <- tibble::tibble(
     copies = as.integer(levels),
     observations = observations,
     surplus = as.integer(observations - observations / levels)
   )
+  table_restore(out, .data)
 }
 
 #' @rdname keys
@@ -238,6 +241,15 @@ key_columns <- function(.data, ..., call = rlang::caller_env()) {
   data <- dplyr::ungroup(table_working_data(.data))
   if (missing(...)) {
     return(tibble::as_tibble(data, .name_repair = "minimal"))
+  }
+  # Bare column names need no expression evaluation.
+  simple <- aggregation_selection(
+    data,
+    rlang::quo(NULL),
+    substitute(list(...))
+  )
+  if (!is.null(simple)) {
+    return(tibble::as_tibble(data[simple$vars], .name_repair = "minimal"))
   }
   selected <- tidyselect::eval_select(
     rlang::expr(c(...)),

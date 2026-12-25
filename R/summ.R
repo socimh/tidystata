@@ -33,8 +33,8 @@
 #' @param .missing Retain groups with missing keys. Defaults to `TRUE` for
 #'   both `summ()` and `tabstat()`. Use `FALSE` for Stata's `tabstat, by()` sample.
 #'   Numeric calculations always exclude missing measurements.
-#' @param .name If `TRUE`, always include the `name` column. By default, it is
-#'   omitted when exactly one variable is summarised.
+#' @param .name If `TRUE`, always include the `variable` column, which holds the
+#'   variable names. By default, it is omitted when exactly one variable is summarised.
 #' @param .type Output form. `"list"` (default) returns separate tables when
 #'   multiple variable families are present, or a single table for one family.
 #'   `"table"` combines all families into one table, retaining the input's table
@@ -55,7 +55,7 @@
 #'   each variable and group. See Details for the calculation differences.
 #'
 #' @returns An ungrouped table, or a list of tables, with one row per variable
-#'   and group. Each table contains grouping keys (if any), `name` (when
+#'   and group. Each table contains grouping keys (if any), `variable` (when
 #'   applicable), `type`, and the selected statistics.
 #'
 #' By default, `summ()` returns `n`, `unique`, `min`, `mean`, `sd`, and `max`;
@@ -79,8 +79,8 @@
 #' * `n`: Number of non-missing values.
 #' * `unique`: Number of distinct non-missing values.
 #' * `miss_n`: Number of missing values (alias: `missing`).
-#' * `valid_pct`: Proportion of rows with a non-missing value, between 0 and 1;
-#'   `n / (n + miss_n)` without weights. It is **not** multiplied by 100.
+#' * `valid_pct`: Percentage of rows with a non-missing value, from 0 to 100;
+#'   `100 * n / (n + miss_n)` without weights.
 #'
 #' **Location and totals**
 #'
@@ -142,7 +142,9 @@
 #'   `egen mad()`. Counts and estimates exclude zero-weight observations.
 #' * **Totals and counts:** `sum` is `sum(w * x)` using the *original*,
 #'   unrescaled weights, even for analytic weights. `unique`, `miss_n`, and
-#'   `valid_pct` continue to use unweighted row counts.
+#'   `valid_pct` use unweighted counts of rows with positive weights. Rows with
+#'   zero weights are removed first, so a `.by` group whose weights are all
+#'   zero is omitted.
 #'
 #' The reported `se` is descriptive and does not account for a complex survey
 #' design. For survey inference, use functions such as `survey::svymean()`.
@@ -242,9 +244,19 @@ summ <- function(
     .drop_empty = .drop_empty
   ))
   summ_stat_names(.stat)
-  .type <- rlang::arg_match(.type)
-  .duration_format <- rlang::arg_match(.duration_format)
-  .wt_type <- rlang::arg_match(.wt_type)
+  .type <- if (is_known_choice(.type, c("list", "table", "tibble"))) {
+    .type[[1L]]
+  } else {
+    rlang::arg_match(.type)
+  }
+  if (!is_known_choice(.duration_format, c("long", "compact"))) {
+    rlang::arg_match(.duration_format)
+  }
+  .wt_type <- if (is_known_choice(.wt_type, c("frequency", "analytic"))) {
+    .wt_type[[1L]]
+  } else {
+    rlang::arg_match(.wt_type)
+  }
 
   input_expr <- substitute(.data)
   template <- .data
@@ -261,7 +273,12 @@ summ <- function(
 
   # Identify group variables
   by <- rlang::enquo(.by)
-  selection <- aggregation_selection(.data, by, substitute(list(...)))
+  selection <- aggregation_selection(
+    .data,
+    by,
+    substitute(list(...)),
+    multi = TRUE
+  )
   group_vars <- if (is.null(selection)) {
     extract_group_var(
       if (rlang::quo_is_null(by)) .data else dplyr::ungroup(.data),
@@ -300,7 +317,8 @@ summ <- function(
   .data_summ <- if (is.null(selection)) {
     remove_group_vars(.data, ..., group_vars = group_vars)
   } else {
-    .data[intersect(selection$vars, names(.data))]
+    # Only the columns are inspected, so a plain list is enough.
+    unclass(.data)[selection$vars[selection$vars %in% names(.data)]]
   }
 
   if (any(vapply(.data_summ, function(x) !is.null(dim(x)), logical(1)))) {
@@ -340,16 +358,16 @@ summ <- function(
     weight_type = .wt_type,
     metadata = metadata
   )
-  measured_names <- setdiff(names(.data), group_vars)
+  measured_names <- names(.data)[!names(.data) %in% group_vars]
   finalize <- function(data) {
     summ_finalize(data, group_vars, measured_names, .stat, .drop_empty, .sort)
   }
   out <- if (is.data.frame(out)) finalize(out) else lapply(out, finalize)
 
-  # A single measured variable can omit its otherwise redundant name column.
-  if (!.name && is.data.frame(out) && "name" %in% names(out)) {
+  # A single measured variable can omit its otherwise redundant variable column.
+  if (!.name && is.data.frame(out) && "variable" %in% names(out)) {
     if (measured_count == 1L) {
-      out$name <- NULL
+      out$variable <- NULL
     }
   }
 
@@ -416,7 +434,7 @@ summ_vector_name <- function(expr) {
 # Summary statistic names, and the metadata and pivot columns of summ() output.
 # Grouping columns must not share these names.
 summ_reserved_names <- c(
-  "name",
+  "variable",
   "value",
   "type",
   "n",
@@ -489,11 +507,39 @@ summ_finalize <- function(
   if (!sort) {
     return(data)
   }
+  # Without keys, plain numerical rows are already in measurement order.
+  if (!length(group_vars) && all(data$type %in% summ_plain_types)) {
+    return(data)
+  }
   # Plain numerical blocks are already in measurement order within keys.
+  if (
+    length(group_vars) == 2L &&
+      length(measured_names) == 1L &&
+      is.null(getOption("dplyr.legacy_locale")) &&
+      all(data$type %in% summ_plain_types)
+  ) {
+    keys <- data[group_vars]
+    if (
+      all(vapply(
+        keys,
+        function(x) {
+          is.null(attributes(x)) && typeof(x) %in% c("integer", "character")
+        },
+        logical(1)
+      ))
+    ) {
+      # Use the same bytewise ordering as arrange() on plain keys.
+      rows <- vctrs::vec_locate_sorted_groups(keys)$loc
+      return(vctrs::vec_slice(
+        data,
+        as.integer(unlist(rows, use.names = FALSE))
+      ))
+    }
+  }
   if (
     length(group_vars) == 1L &&
       is.null(getOption("dplyr.legacy_locale")) &&
-      all(data$type %in% c("dbl", "int", "lgl"))
+      all(data$type %in% summ_plain_types)
   ) {
     key <- data[[group_vars]]
     if (is.integer(key) && is.null(attributes(key))) {
@@ -501,6 +547,14 @@ summ_finalize <- function(
         return(data)
       }
       return(vctrs::vec_slice(data, vctrs::vec_order(key)))
+    }
+    if (is.character(key) && is.null(attributes(key))) {
+      # As above, sort text bytewise and keep the order within each key.
+      rows <- vctrs::vec_locate_sorted_groups(key)$loc
+      return(vctrs::vec_slice(
+        data,
+        as.integer(unlist(rows, use.names = FALSE))
+      ))
     }
   }
   # Strip only the marker added for this type; actual leading stars remain.
@@ -514,7 +568,7 @@ summ_finalize <- function(
     )
   )
   variable_positions <- match(
-    substring(data$name, prefix_length + 1L),
+    substring(data$variable, prefix_length + 1L),
     measured_names
   )
   dplyr::arrange(data, !!!rlang::syms(group_vars), !!variable_positions)

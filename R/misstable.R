@@ -14,9 +14,10 @@
 #' @param .all If `TRUE`, include variables without missing values in either
 #'   mode. Defaults to `FALSE`, as in Stata.
 #'
-#' @returns An ungrouped tibble with any grouping keys and:
+#' @returns An ungrouped table in the input's table class, with any grouping
+#'   keys and:
 #' * By default, one row per checked variable and group, with `variable`,
-#'   `miss_n` (missing count), `miss_pct` (missing percentage), and `valid_n`
+#'   `miss_n` (missing count), `miss_pct` (missing percentage), and `n`
 #'   (observed count). No checked variables gives zero rows.
 #' * With `.patterns = TRUE`, one row per observed pattern and group, with a `1`
 #'   (observed) or `0` (missing) column per checked variable, plus `n`
@@ -76,58 +77,45 @@ misstable <- function(
   check_bool(.patterns)
   check_bool(.all)
   by <- rlang::enquo(.by)
+  template <- .data
   .data <- aggregation_working_data(
     .data,
     override_groups = !rlang::quo_is_null(by)
   )
-  group_vars <- extract_group_var(
-    if (rlang::quo_is_null(by)) .data else dplyr::ungroup(.data),
-    by
+  # Bare column names and one range need no expression evaluation. Keep
+  # computed, renamed and injected selections on the ordinary path.
+  simple <- misstable_selection(
+    dplyr::ungroup(.data),
+    by,
+    substitute(list(...))
   )
+  group_vars <- if (is.null(simple) || rlang::quo_is_null(by)) {
+    extract_group_var(
+      if (rlang::quo_is_null(by)) .data else dplyr::ungroup(.data),
+      by
+    )
+  } else {
+    simple$group
+  }
   reserved <- if (.patterns) {
     c("n", "percent")
   } else {
-    c("variable", "miss_n", "miss_pct", "valid_n")
+    c("variable", "miss_n", "miss_pct", "n")
   }
-  clash <- intersect(group_vars, reserved)
+  clash <- group_vars[group_vars %in% reserved]
   if (length(clash)) {
     cli::cli_abort(
       "Grouping column {.var {clash[[1L]]}} clashes with a result column; rename it first."
     )
   }
   .data <- dplyr::ungroup(.data)
-  # An unnamed range of existing columns needs no expression evaluation.
-  # Keep computed, renamed and injected selections on the normal path.
-  simple <- NULL
-  if (.all && nrow(.data) >= 10000L) {
-    dots <- as.list(substitute(list(...)))[-1L]
-    if (!length(dots)) {
-      simple <- aggregation_selection(.data, by, quote(list()))
-    } else if (
-      length(dots) == 1L &&
-        is.null(names(dots)) &&
-        rlang::is_call(dots[[1L]], ":", n = 2L)
-    ) {
-      ends <- as.list(dots[[1L]])[-1L]
-      if (all(vapply(ends, is.symbol, logical(1)))) {
-        index <- match(as.character(ends), names(.data))
-        if (!anyNA(index)) {
-          simple <- aggregation_selection(.data, by, quote(list()))
-          if (!is.null(simple)) {
-            simple$vars <- names(.data)[seq.int(index[1L], index[2L])]
-          }
-        }
-      }
-    }
-  }
   values <- if (is.null(simple)) {
     remove_group_vars(.data, ..., group_vars = group_vars)
   } else {
-    .data[setdiff(simple$vars, group_vars)]
+    .data[simple$vars[!simple$vars %in% group_vars]]
   }
-  # Unclassed numeric columns can be scanned directly when every selected
-  # variable is required. Keep class-specific missingness in the general path.
-  direct <- .all &&
+  # For grouped counts we can omit complete columns after the native scan.
+  direct <- (.all || (!.patterns && length(group_vars) == 1L)) &&
     length(values) > 0L &&
     length(values) <= 12L &&
     nrow(.data) >= 10000L &&
@@ -150,7 +138,7 @@ misstable <- function(
     table <- tibble::new_tibble(stats::setNames(indicators, names(values)))
     table$n <- n[idx]
     table$percent <- table$n / nrow(.data) * 100
-    return(table)
+    return(table_restore(table, template))
   }
   compact_key <- !.patterns &&
     length(group_vars) == 1L &&
@@ -161,12 +149,17 @@ misstable <- function(
     compact <- missing_integer_groups(.data[[group_vars]], values, TRUE)
     if (!is.null(compact)) {
       keys <- tibble::new_tibble(stats::setNames(compact[1L], group_vars))
-      return(missing_summary_table(
-        keys,
-        compact[[2L]],
-        names(values),
-        compact[[3L]]
-      ))
+      counts <- compact[[3L]]
+      if (!.all) {
+        keep <- rowSums(matrix(counts, nrow = length(values))) > 0L
+        if (!any(keep)) {
+          cli::cli_inform("No missing values in the selected variables.")
+        }
+        values <- values[keep]
+        counts <- counts[keep]
+      }
+      out <- missing_summary_table(keys, compact[[2L]], names(values), counts)
+      return(table_restore(out, template))
     }
   }
   # Ordinary lists follow is.na(); structured columns need one mask per row.
@@ -187,20 +180,47 @@ misstable <- function(
     compact <- missing_integer_groups(.data[[group_vars]], missing, FALSE)
     if (!is.null(compact)) {
       keys <- tibble::new_tibble(stats::setNames(compact[1L], group_vars))
-      return(missing_summary_table(
+      out <- missing_summary_table(
         keys,
         compact[[2L]],
         names(missing),
         compact[[3L]]
-      ))
+      )
+      return(table_restore(out, template))
     }
   }
   groups <- group_locations(.data, group_vars)
-  if (.patterns) {
+  out <- if (.patterns) {
     misstable_patterns(missing, groups, group_vars)
   } else {
     misstable_summary(missing, groups)
   }
+  table_restore(out, template)
+}
+
+# Resolve bare names or a single range such as `q1:q4` from the syntax alone.
+misstable_selection <- function(data, by, dots) {
+  args <- as.list(dots)[-1L]
+  if (
+    length(args) != 1L ||
+      !is.null(names(args)) ||
+      !rlang::is_call(args[[1L]], ":", n = 2L)
+  ) {
+    return(aggregation_selection(data, by, dots, multi = TRUE))
+  }
+  ends <- as.list(args[[1L]])[-1L]
+  if (!all(vapply(ends, is.symbol, logical(1)))) {
+    return(NULL)
+  }
+  index <- match(as.character(ends), names(data))
+  if (anyNA(index)) {
+    return(NULL)
+  }
+  simple <- aggregation_selection(data, by, quote(list()), multi = TRUE)
+  if (!is.null(simple)) {
+    simple$vars <- names(data)[seq.int(index[1L], index[2L])]
+  }
+  simple
 }
 
 misstable_summary <- function(missing, groups) {
@@ -226,13 +246,21 @@ missing_summary_table <- function(keys, group_sizes, variables, miss_n) {
   pct <- miss_n / sizes * 100
   pct[sizes == 0L] <- NA_real_
   keys <- vctrs::vec_slice(keys, rep(seq_along(group_sizes), each = width))
-  stats <- tibble::tibble(
+  stats <- list(
     variable = rep(as.character(variables), length(group_sizes)),
     miss_n = miss_n,
     miss_pct = pct,
-    valid_n = sizes - miss_n
+    n = sizes - miss_n
   )
-  dplyr::bind_cols(keys, stats)
+  # Grouping names that clash with these columns were rejected on entry.
+  # The keys also carry any attributes of the input table.
+  shape <- attributes(keys)
+  out <- c(as.list(keys), stats)
+  shape$names <- names(out)
+  # Compact row names, or printing would mark them as custom.
+  shape$row.names <- .set_row_names(length(sizes))
+  attributes(out) <- shape
+  out
 }
 
 misstable_patterns <- function(

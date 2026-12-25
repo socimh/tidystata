@@ -1,41 +1,6 @@
-#' Profile mixed columns without treating categories as measurements
-#'
-#' Add type-specific statistics to the detailed [codebook()] of a dataset.
-#'
-#' @inheritParams codebook
-#' @returns An ungrouped table with one row per selected variable, retaining
-#'   the usual input table class. Each statistic has its own typed column.
-#'   Inapplicable and undefined statistics are missing. Variable labels appear
-#'   when available.
-#'
-#' @details Groups are ignored. All statistics exclude missing observations.
-#'   Numeric variables show the mean, sample standard deviation, minimum,
-#'   median and maximum. Factors, haven-labelled variables and strings show
-#'   the most frequent observed value and its count. Ties use the first value
-#'   in category order. Codes are counted before decoding labels.
-#'   Strings report the empty count separately. Lengths and frequencies
-#' exclude empty strings.
-#'   Logical percentages use observed rows on a 0–100 scale.
-#'   Dates and datetimes have separate range columns. Datetimes display in UTC.
-#'   Other types retain their codebook statistics only.
-#'
-#' @examples
-#' profile_data(lifeexp)
-#'
-#' profile_data(lifeexp, country, high = lexp >= 70)
-#' @family inspection functions
-#' @export
-profile_data <- function(.data, ...) {
-  check_data_frame(.data)
-  data <- dplyr::ungroup(table_working_data(.data))
-  if (!missing(...)) {
-    data <- select_or_transmute(data, ...)
-  }
-  # A noLD build of base R accumulates SD in double. Keep the native count
-  # batch and use the same numeric calculations as the narrow profile.
-  native_numeric <- isTRUE(.Machine$sizeof.longdouble > 0)
-  batch <- codebook_batch(data, native_numeric)
-  meta <- codebook_table(data, TRUE, batch)
+# Typed statistics for `codebook(.detail = TRUE)`, one row per variable. `batch`
+# holds native results for wide integer data, or is NULL.
+codebook_stats <- function(data, batch) {
   schema <- tibble::tibble(
     mean = double(),
     sd = double(),
@@ -56,15 +21,65 @@ profile_data <- function(.data, ...) {
     datetime_min = as.POSIXct(character(), tz = "UTC"),
     datetime_max = as.POSIXct(character(), tz = "UTC")
   )
+  # Columns for types that do not occur would be empty for every variable.
+  types <- unique(unlist(lapply(data, detail_type), use.names = FALSE))
+  keep <- unlist(detail_fields[types], use.names = FALSE)
   # For short survey columns, constructing thousands of single-row tibbles
   # costs more than computing the statistics. Fill the typed schema directly.
   if (length(data) >= 256L && nrow(data) <= 4096L) {
-    stats <- profile_wide(data, schema, if (native_numeric) batch else NULL)
+    stats <- profile_wide(data, schema, batch)
   } else {
     rows <- unname(lapply(data, profile_variable))
     stats <- vctrs::vec_rbind(!!!rows, .ptype = schema)
   }
-  table_restore(dplyr::bind_cols(meta, stats), .data)
+  if ("datetime" %in% types) {
+    zone <- detail_time_zone(data)
+    attr(stats$datetime_min, "tzone") <- zone
+    attr(stats$datetime_max, "tzone") <- zone
+  }
+  stats[names(schema) %in% keep]
+}
+
+# One column has one time zone, so datetimes keep theirs only if they agree.
+detail_time_zone <- function(data) {
+  datetimes <- data[vapply(data, inherits, logical(1), what = "POSIXt")]
+  zones <- vapply(
+    datetimes,
+    function(x) c(attr(x, "tzone"), "")[[1L]],
+    character(1)
+  )
+  if (length(unique(zones)) == 1L) zones[[1L]] else "UTC"
+}
+
+detail_fields <- list(
+  numeric = c("mean", "sd", "min", "median", "max"),
+  category = c("top", "top_n"),
+  text = c("empty", "min_length", "max_length"),
+  logical = c("true_n", "false_n", "true_pct", "false_pct"),
+  date = c("date_min", "date_max"),
+  datetime = c("datetime_min", "datetime_max")
+)
+
+# The groups of statistics that apply to a variable, in the same order of
+# precedence as `profile_variable()`.
+detail_type <- function(x) {
+  if (!is.null(dim(x)) || (is.list(x) && !inherits(x, "POSIXt"))) {
+    character()
+  } else if (inherits(x, "Date")) {
+    "date"
+  } else if (inherits(x, "POSIXt")) {
+    "datetime"
+  } else if (is.character(x)) {
+    c("category", "text")
+  } else if (is.factor(x) || inherits(x, "haven_labelled")) {
+    "category"
+  } else if (is.logical(x)) {
+    "logical"
+  } else if (is.numeric(x) && !is.object(x)) {
+    "numeric"
+  } else {
+    character()
+  }
 }
 
 profile_wide <- function(data, schema, batch) {
@@ -169,7 +184,8 @@ profile_variable <- function(x, compact = FALSE) {
       }
       counts <- aggregation_counts(table, NULL)
       i <- which.max(counts$n)
-      out$top <- as.character(decode(counts$value[i]))
+      top <- counts$value[i]
+      out$top <- number_display(top, as.character(decode(top)))
       out$top_n <- counts$n[i]
     }
     if (is.character(x)) {

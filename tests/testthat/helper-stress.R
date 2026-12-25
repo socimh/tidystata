@@ -358,7 +358,9 @@ stress_registry <- function() {
       tidystata::misstable(d, x, y, .patterns = TRUE)
     }),
     codebook = frame(function(d) tidystata::codebook(d, x)),
-    profile_data = frame(function(d) tidystata::profile_data(d, x)),
+    codebook_detail = frame(function(d) {
+      tidystata::codebook(d, x, .detail = TRUE)
+    }),
     mrtab = frame(function(d) tidystata::mrtab(d, x)),
     browse = frame(function(d) tidystata::browse(d, x)),
     ds = frame(function(d) tidystata::ds(d, .type = "table")),
@@ -450,6 +452,7 @@ stress_registry <- function() {
 
 # Registry entries that exercise an export under another name.
 stress_entry_exports <- list(
+  codebook_detail = "codebook",
   tab_wt = "tab",
   tab_by = "tab",
   tab2_chi2 = "tab2",

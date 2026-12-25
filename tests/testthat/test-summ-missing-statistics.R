@@ -8,7 +8,7 @@ summary_reference <- function(x) {
     n = n,
     unique = length(unique(values)),
     miss_n = sum(is.na(x)),
-    valid_pct = n / length(x),
+    valid_pct = n / length(x) * 100,
     min = min(values),
     q1 = unname(stats::quantile(values, 0.25, type = 2)),
     median = stats::median(values),
@@ -83,7 +83,7 @@ for (function_name in c("summ", "tabstat")) {
       expect_equal(out$n, 2)
       expect_equal(out$unique, 2)
       expect_equal(out$missing, 4)
-      expect_equal(out$valid_pct, 1 / 3)
+      expect_equal(out$valid_pct, 100 / 3)
       expect_equal(out$mean, 1.5)
       expect_equal(out$sum, 3)
     })
@@ -103,7 +103,7 @@ for (function_name in c("summ", "tabstat")) {
       expect_equal(out$valid_pct, 0)
       moments <- setdiff(
         names(out),
-        c("name", "type", "n", "unique", "miss_n", "valid_pct")
+        c("variable", "type", "n", "unique", "miss_n", "valid_pct")
       )
       expect_equal(out$sum, 0)
       values <- unlist(out[setdiff(moments, "sum")], use.names = FALSE)

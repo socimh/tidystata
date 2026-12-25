@@ -25,7 +25,7 @@ in the input's table class, or a tibble for a character inventory.
 \value{
 A character vector of selected names by default. With
 \code{.type = "table"} or \code{"tibble"}, a table with one character column,
-\code{name}, and one row per selected name, in selection order. On ungrouped
+\code{variable}, and one row per selected name, in selection order. On ungrouped
 data, an empty selection returns a zero-length vector or zero-row table.
 Tables preserve the input's
 data.frame, tibble, or data.table container and supported preview settings,
@@ -66,7 +66,6 @@ Other inspection functions:
 \code{\link[=browse]{browse()}},
 \code{\link[=codebook]{codebook()}},
 \code{\link[=misstable]{misstable()}},
-\code{\link[=profile_data]{profile_data()}},
 \code{\link[=var_type]{var_type()}},
 \code{\link[=variables]{variables()}}
 }

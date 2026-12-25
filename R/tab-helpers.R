@@ -7,23 +7,24 @@ tab_ungroup <- function(.data) {
   .data
 }
 
+tab_reserved <- c(
+  "n",
+  "percent",
+  "cum",
+  "valid",
+  "valid_cum",
+  "...any_miss",
+  "...valid_sum",
+  "...tmp"
+)
+
 tab_rename_reserved <- function(
   .data,
   function_name,
   candidates = names(.data),
   call = rlang::caller_env()
 ) {
-  invalid_names <-
-    c(
-      "n",
-      "percent",
-      "cum",
-      "valid",
-      "valid_cum",
-      "...any_miss",
-      "...valid_sum",
-      "...tmp"
-    )
+  invalid_names <- tab_reserved
   if (function_name %in% c("tab1()", "fre1()")) {
     invalid_names <- c(invalid_names, "value", "variable")
   }
@@ -102,6 +103,16 @@ tab_prepare_data <- function(.data, ..., group_vars = character(0)) {
       dplyr::ungroup()
   }
   out
+}
+
+# Grouping columns are never tabulated, so selecting only them leaves nothing.
+tab_inform_no_variables <- function(data, group_vars) {
+  if (length(group_vars) && !length(setdiff(names(data), group_vars))) {
+    cli::cli_inform(c(
+      "No variables to tabulate besides the grouping column{?s} {.var {group_vars}}.",
+      i = "To tabulate {cli::qty(group_vars)}{?it/them}, leave {?it/them} out of the grouping."
+    ))
+  }
 }
 
 tab_counts <- function(data, weights) {
@@ -229,13 +240,119 @@ tab_sample <- function(
   list(data = data, weights = weights)
 }
 
+# Value labels name tagged missings; unlabelled tags display as ".a".
 tab_display <- function(x, text) {
+  text <- number_display(x, text)
   if (is.double(x) && anyNA(x)) {
     tag <- haven::na_tag(x)
-    tagged <- !is.na(tag)
+    tagged <- !is.na(tag) & is.na(text)
     text[tagged] <- paste0(".", tag[tagged])
   }
   text
+}
+
+# A bare selection already identifies the columns. For simple frequency
+# tables avoid slicing and reconstructing the input frame for each item.
+tab_selected_integers <- function(data, selection, weights, separate) {
+  group <- selection$group
+  vars <- selection$vars
+  if (
+    length(group) > 1L ||
+      !length(vars) ||
+      (!separate && length(vars) != 1L) ||
+      any(c(group, vars) %in% tab_reserved) ||
+      (separate && any(group %in% c("value", "variable"))) ||
+      length(attributes(data)) != 3L ||
+      !is.null(getOption("dplyr.legacy_locale"))
+  ) {
+    return(NULL)
+  }
+  columns <- unclass(data)[c(group, vars)]
+  if (
+    !all(vapply(
+      columns,
+      function(x) is.integer(x) && is.null(attributes(x)),
+      logical(1)
+    ))
+  ) {
+    return(NULL)
+  }
+  make_table <- function(selected) {
+    out <- tab_integer_table(selected, group, weights)
+    if (!is.null(out) && !inherits(data, "tbl_df")) {
+      class(out) <- "data.frame"
+    }
+    out
+  }
+  if (!separate) {
+    return(make_table(columns))
+  }
+  keys <- columns[group]
+  tables <- lapply(vars, function(name) {
+    make_table(c(keys, list(value = columns[[name]])))
+  })
+  if (any(vapply(tables, is.null, logical(1)))) {
+    return(NULL)
+  }
+  stats::setNames(tables, vars)
+}
+
+# Keep short integer tables in vectors until the result is assembled. The
+# general path handles labelled columns, sparse ranges and custom ordering.
+tab_integer_table <- function(data, group_vars, weights) {
+  grouped <- length(group_vars) == 1L
+  first <- data[[1L]]
+  range <- tab_integer_range(first)
+  if (is.null(range)) {
+    return(NULL)
+  }
+  second <- if (grouped) data[[2L]]
+  other <- if (grouped) tab_integer_range(second) else integer()
+  if (is.null(other)) {
+    return(NULL)
+  }
+  counts <- tab_count_dense(
+    first,
+    range,
+    second,
+    other,
+    integer(),
+    weights,
+    TRUE
+  )
+  if (is.null(counts)) {
+    return(NULL)
+  }
+  columns <- data
+  columns[[1L]] <- first[counts[[1L]]]
+  if (grouped) {
+    columns[[2L]] <- second[counts[[1L]]]
+  }
+  missing <- is.na(columns[[length(columns)]])
+  if (!grouped && is.null(weights)) {
+    n <- counts[[2L]]
+    percent <- n / length(first) * 100
+    valid <- n / sum(n[!missing]) * 100
+    valid[missing] <- NA_real_
+    return(tibble::new_tibble(c(
+      columns,
+      list(
+        n = n,
+        percent = percent,
+        cum = cumsum(percent),
+        valid = valid,
+        valid_cum = cumsum(valid)
+      )
+    )))
+  }
+  locs <- if (grouped) {
+    vctrs::vec_group_loc(columns[[1L]])$loc
+  } else {
+    list(seq_along(counts[[2L]]))
+  }
+  columns$n <- counts[[2L]]
+  shares <- aggregation_percentages(columns$n, missing, locs, contiguous = TRUE)
+  tibble::new_tibble(c(columns, shares))
 }
 
 tab_data <- function(
@@ -256,7 +373,17 @@ tab_data <- function(
       call = call
     )
   }
-  .data <- tibble::as_tibble(.data)
+  # Plain frames with validated names need no column conversion.
+  .data <- if (
+    identical(class(.data), "data.frame") &&
+      length(attributes(.data)) == 3L &&
+      !anyDuplicated(names(.data)) &&
+      all(nzchar(names(.data), keepNA = FALSE))
+  ) {
+    tibble::new_tibble(as.list(.data), nrow = nrow(.data))
+  } else {
+    tibble::as_tibble(.data)
+  }
   if (length(setdiff(names(.data), group_vars)) == 0L) {
     return(dplyr::bind_cols(
       .data[0L, group_vars, drop = FALSE],
@@ -306,7 +433,6 @@ tab_data <- function(
     )
     # List concatenation would drop dataset labels and notes from the keys.
     counts[names(percentages)] <- percentages
-    counts$...any_miss <- missing
     return(tibble::new_tibble(counts))
   }
   out <- tab_counts(.data, weights)
@@ -573,7 +699,7 @@ tab2_data <- function(
     counts <- aggregation_counts(.data, weights)
     rows <- unique(counts[[1L]])
     columns <- sort(unique(counts[[2L]]), na.last = TRUE)
-    headers <- as.character(columns)
+    headers <- number_display(columns, as.character(columns))
     headers[is.na(headers)] <- "NA"
     vctrs::vec_as_names(
       c(join_name, headers),
@@ -602,6 +728,11 @@ tab2_data <- function(
   column_values <- columns$key[[1L]]
   order <- vctrs::vec_order(stata_key(column_values))
   headers <- tab_display(column_values, as.character(column_values))
+  if (is.double(column_values)) {
+    # Decimals such as 0.3 and 0.1 + 0.2 share 15 digits but are distinct.
+    alike <- headers %in% headers[duplicated(headers)] & !is.na(column_values)
+    headers[alike] <- number_exact(vctrs::vec_data(column_values)[alike])
+  }
   blank <- which(!is.na(column_values) & headers == "")
   ordinary <- which(is.na(headers))
   if (length(blank)) {
@@ -663,7 +794,8 @@ order_tab_groups <- function(
   if (is.null(groups)) {
     groups <- aggregation_groups(data, group_vars)
   }
-  keys <- dplyr::arrange(groups$key, dplyr::across(dplyr::everything()))
+  # Distinct tags and NaN keep separate positions, as in key order.
+  keys <- vctrs::vec_slice(groups$key, stata_key_order(groups$key))
   # Group size is the (weighted) number of observations in the group.
   group_sizes <- if (is.null(weights)) {
     lengths(groups$loc)
@@ -674,7 +806,7 @@ order_tab_groups <- function(
     stata_keys(keys),
     stata_keys(groups$key)
   )]
-  missing_keys <- rowSums(is.na(as.data.frame(keys))) > 0L
+  missing_keys <- Reduce(`|`, lapply(keys, stata_missing))
   ranked_keys <- keys[
     order(missing_keys, -sizes, seq_len(nrow(keys))),
     ,
@@ -699,7 +831,7 @@ tab2_percent <- function(out, pct, total) {
     pct,
     row = if (total) cells[, cols] else rowSums(cells),
     column = if (total) cells[rows, ] else colSums(cells),
-    overall = if (total) cells[rows, cols] else sum(cells)
+    cell = if (total) cells[rows, cols] else sum(cells)
   )
   base[base == 0] <- NA_real_
   for (j in seq_len(cols)) {
@@ -784,7 +916,7 @@ result_to_flextable <- function(
           ~ ifelse(
             is.na(variable),
             NA,
-            replace_missing(decode(.x), "NA")
+            replace_missing(tab_display(.x, decode(.x)), "NA")
           )
         )
       )
@@ -829,14 +961,14 @@ xtab_fisher <- function(out, test_missing) {
   }
   test <- stats::fisher.test(counts)
   result <- tibble::tibble(
-    p_value = test$p.value,
+    p = test$p.value,
     odds_ratio = unname(test$estimate),
     conf_low = test$conf.int[1L],
     conf_high = test$conf.int[2L]
   )
   text <- sprintf(
     "Fisher's exact p = %.4g   Odds ratio = %.4g (95%% CI %.4g to %.4g)",
-    result$p_value,
+    result$p,
     result$odds_ratio,
     result$conf_low,
     result$conf_high
@@ -887,7 +1019,7 @@ xtab_chi2 <- function(out) {
   test <- tibble::tibble(
     statistic = statistic,
     df = df,
-    p_value = p_value,
+    p = p_value,
     cramers_v = cramers_v,
     n = n
   )

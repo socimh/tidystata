@@ -99,7 +99,7 @@ group_locations <- function(data, group_vars) {
   groups <- stata_groups(
     tibble::as_tibble(data[group_vars], .name_repair = "minimal")
   )
-  order <- vctrs::vec_order(stata_keys(groups$key))
+  order <- stata_key_order(groups$key)
   list(
     keys = vctrs::vec_slice(groups$key, order),
     locs = groups$loc[order]

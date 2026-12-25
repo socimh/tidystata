@@ -164,8 +164,12 @@ dummy_columns <- function(x, var, names, call = rlang::caller_env()) {
       values
     }
   )
+  keys <- number_display(values, keys)
   display <- if (inherits(x, "haven_labelled")) {
-    as.character(haven::as_factor(values, levels = "default"))
+    number_display(
+      values,
+      as.character(haven::as_factor(values, levels = "default"))
+    )
   } else {
     keys
   }

@@ -36,14 +36,14 @@ survey <- tibble(
 survey |> tab(satisfied)
 ```
 
-With tibble inputs, the `tab`, `summ`, `codebook` and `variables` families
-return tibbles, including tables inside lists. Base data frames and data.table
+With tibble inputs, tables are tibbles, including tables inside lists. This
+applies to every function that returns a new table, such as `tab()`, `summ()`,
+`codebook()`, `misstable()`, `pwcorr()` and `duplicates_report()`. Base data frames and data.table
 inputs retain their respective table class where supported. Other subclasses
 are not reconstructed on newly shaped tables; data.table summaries do not
 retain keys or indexes.
 
-`corr()`, `pwcorr()`, `spearman()`, `misstable()` and `duplicates_report()`
-always return tibbles. Functions designed to return vectors, such as `ds()`
+Functions designed to return vectors, such as `ds()`
 and `row_mean()`, still return vectors.
 
 ## Choose tables or lists deliberately
@@ -76,7 +76,8 @@ Output options vary by function:
 
 `tab()` has no `.type` argument. Multiple-pair or explicitly grouped
 `tab2()`/`fre2()` calls still return lists: `.type` controls each table
-inside. Correlations use `.wide` for layout; both layouts are tibbles.
+inside. Correlations use `.wide` for layout; both layouts keep the
+input's table class.
 
 ## Separate grouping keys from measurements
 
@@ -92,8 +93,8 @@ unless `.by` replaces them. Their results are ungrouped.
 Cross-tabulations require an explicit `.by` to split by group.
 
 In summaries, `.missing = FALSE` drops missing grouping keys. Numeric
-calculations always omit missing measured values. Tabulation percentages use
-a 0-100 scale, while summary `valid_pct` uses 0-1. The dedicated
+calculations always omit missing measured values. Percentages always use
+a 0-100 scale, including `valid_pct` in summaries. The dedicated
 [tab](tabulation.html) and [summ](summary-statistics.html) articles demonstrate
 the denominators.
 

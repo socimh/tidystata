@@ -1,0 +1,57 @@
+# Result columns, in order, for a fixed set of calls, approved by the maintainer.
+# Attributes with test results follow a semicolon. Do not change a line before the
+# maintainer has agreed to it.
+tab(d, g) -> g n percent cum valid valid_cum
+tab(d, g, h) -> g h n percent cum valid valid_cum
+tab(d, h, .by = g) -> g h n percent cum valid valid_cum
+tab1(d, g, h)$`g` -> value n percent cum valid valid_cum
+tab1(d, g, h)$`h` -> value n percent cum valid valid_cum
+tab1(d, g, h, .type = "tibble") -> variable value n percent cum valid valid_cum
+tab2(d, g, h) -> g \ h u v
+tab2(d, g, h, .chi2 = TRUE, .exact = TRUE) -> g \ h u v; chi2: statistic df p cramers_v n; exact: p odds_ratio conf_low conf_high
+tab2(d, g, h, .by = k)$`k = 1` -> g \ h u v
+tab2(d, g, h, .by = k)$`k = 2` -> g \ h u v
+fre(d, g) -> g n percent cum valid valid_cum
+fre1(d, g, h)$`g` -> value n percent cum valid valid_cum
+fre1(d, g, h)$`h` -> value n percent cum valid valid_cum
+fre2(d, g, h) -> g \ h u v total
+mrtab(d, q1, q2) -> variable n respondents responses respondent_pct response_pct miss_n
+mrtab(d, q1, q2, .by = g) -> g variable n respondents responses respondent_pct response_pct miss_n
+summ(d, x) -> type n unique min mean sd max
+summ(d, x, .name = TRUE) -> variable type n unique min mean sd max
+summ(d, x, y) -> variable type n unique min mean sd max
+summ(d, x, y, .by = g) -> g variable type n unique min mean sd max
+summ(d, x, y, .detail = TRUE) -> variable type n unique miss_n valid_pct min q1 median mean mad sd q3 max iqr skew kurtosis se sum
+summ(d, x, day)$`numeric` -> variable type n unique min mean sd max
+summ(d, x, day)$`date` -> variable type n unique min mean sd max
+summ(d, x, day, .type = "table") -> variable type n unique min mean sd max
+summ(d, day, .detail = TRUE) -> type n unique miss_n valid_pct min q1 median mean mad sd q3 max iqr se
+tabstat(d, x, y) -> variable type mean
+tabstat(d, x, y, .by = g) -> g variable type mean
+tabstat(d, x, y, .stat = c("p10", "p50", "missing")) -> variable type p10 p50 missing
+codebook(d) -> variable type n miss_n miss_pct unique
+codebook(d, .detail = TRUE) -> variable type n miss_n miss_pct unique mean sd min median max top top_n empty min_length max_length true_n false_n true_pct false_pct date_min date_max
+codebook(labelled, .detail = TRUE) -> variable label type n miss_n miss_pct unique mean sd min median max top top_n empty min_length max_length true_n false_n true_pct false_pct date_min date_max
+misstable(d) -> variable miss_n miss_pct n
+misstable(d, .by = g) -> g variable miss_n miss_pct n
+misstable(d, x, q1, .patterns = TRUE) -> x q1 n percent
+misstable(d, x, q1, .patterns = TRUE, .by = g) -> g x q1 n percent
+corr(d, x, y) -> var1 var2 r n
+corr(d, x, y, .by = g) -> g var1 var2 r n
+corr(d, x, y, .wide = TRUE) -> variable x y
+pwcorr(d, x, y) -> var1 var2 r n p
+pwcorr(d, x, y, .by = g) -> g var1 var2 r n p
+pwcorr(d, x, y, .wide = TRUE) -> variable x y
+spearman(d, x, y) -> var1 var2 r n p
+spearman(d, x, y, .by = g) -> g var1 var2 r n p
+spearman(d, x, y, .wide = TRUE) -> variable x y
+variables(d) -> variable
+variables(labelled) -> variable label
+variables_search(d, "q") -> variable
+ds(d, .type = "table") -> variable
+ds(d, .type = "tibble") -> variable
+duplicates_report(d, g) -> copies observations surplus
+duplicates_tag(d, g) -> g h k x y q1 q2 day ok dup
+duplicates_list(d, g) -> g h k x y q1 q2 day ok .dup_group .row
+as_dummy(d, g) -> g g_a g_b h k x y q1 q2 day ok
+stata_merge(d, using, "m:1", by = "g", report = FALSE) -> g h k x y q1 q2 day ok z .merge

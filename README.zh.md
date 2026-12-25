@@ -11,21 +11,29 @@
 
 [English](https://github.com/socimh/tidystata/blob/master/README.md)
 
-[tidystata](https://socimh.github.io/tidystata/) 把 Stata 风格的数据探索和整理带到 R 中：查看变量、汇总统计、列频数表、生成新变量。变量可以用 tidyselect 方式选择，分组计算用 `.by`。结果都是普通的数据表，可以继续用 R 的常用工具筛选、合并和作图。
+[tidystata](https://socimh.github.io/tidystata/) 提供简洁的 R 命令，可以查看变量、汇总统计、列频数表和生成新变量。用 tidyselect 选择变量，用 `.by` 分组计算。生成的表格可以继续用于筛选、合并和绘图。
 
 ## 安装
 
-最简单的安装方式是从 [CRAN](https://CRAN.R-project.org/package=tidystata) 安装稳定版：
+以下示例需要 tidystata **0.5.0** 或更高版本，可以用 `packageVersion("tidystata")` 查看当前版本。 旧版可能把 `.missing` 和 `.min_n` 等新参数当作数据列，导致计算结果改变而不发出警告。
+
+**[CRAN](https://CRAN.R-project.org/package=tidystata) 正式版**
 
 ``` r
 install.packages("tidystata")
 ```
 
-如需安装 GitHub 上的开发版：
+**GitHub 开发版**
 
 ``` r
 # install.packages("pak")
 pak::pak("socimh/tidystata")
+```
+
+不同开发版本可能共用同一版本号。用 `.min_n` 计算量表得分前，请先确认当前安装的版本支持这一参数。
+
+``` r
+stopifnot(".min_n" %in% names(formals(tidystata::row_mean)))
 ```
 
 ## 核心函数
@@ -34,29 +42,6 @@ pak::pak("socimh/tidystata")
 library(tidystata)
 library(dplyr)
 ```
-
-### findit()：查找 Stata 命令对应的 R 代码
-
-``` r
-findit(reg, robust)
-#> # Heteroskedasticity-robust standard errors [fixest]
-#> Stata: regress y x1 x2, robust
-#> R:     fixest::feols(y ~ x1 + x2, data = data, vcov = "hetero")
-#> # Note: Match fixest covariance small-sample corrections and singleton handling with Stata; the same formula does not guarantee identical standard errors or retained observations.
-#> 
-#> # 17 broader regress examples. Browse the family: findit(regress)
-
-findit("egen rowmean")
-#> # Average available values across columns [tidystata]
-#> Stata: egen z = rowmean(x y)
-#> R:     mutate(data, z = row_mean(x, y))
-#> 
-#> # 70 broader egen examples. Browse the family: findit(egen)
-```
-
-`findit()` 会推荐 R 中对应的函数。一般查询（如 `findit(egen)`）会列出相关操作，而更具体的查询则会返回针对性的推荐结果。也可以直接输入完整的 Stata 命令，例如 `findit("tab sex region, row")`。
-
-完整的命令对照表请参阅[从 Stata 转向 R](https://socimh.github.io/tidystata/articles/coming-from-stata-zh.html)。
 
 ### codebook()：描述每个变量
 
@@ -73,16 +58,16 @@ codebook(lifeexp)
 #> 6 safewater Safe water               double          54     14    20.6      32
 ```
 
-`codebook()` 默认显示缺失值数量和百分比。使用 `profile_data(lifeexp)` 按变量类型汇总。
+`codebook()` 默认显示缺失值数量和百分比。使用 `codebook(lifeexp, .detail = TRUE)` 按变量类型增加相应的统计量。
 
 ### summ()：汇总统计
 
-`lexp:safewater` 选择从 `lexp` 到 `safewater` 的三个连续变量，包括两端；也可以使用 `ends_with()`、`matches()` 等 tidyselect 函数或 Stata 风格的 `varlist()`。
+`lexp:safewater` 选择从 `lexp` 到 `safewater` 的三个连续变量，包括两端。也可以使用 `ends_with()`、`matches()` 等 tidyselect 函数。
 
 ``` r
 summ(lifeexp, lexp:safewater, .by = region)
 #> # A tibble: 9 x 9
-#>   region               name      type      n unique   min    mean       sd   max
+#>   region               variable  type      n unique   min    mean       sd   max
 #>   <dbl+lbl>            <chr>     <chr> <int>  <int> <dbl>   <dbl>    <dbl> <dbl>
 #> 1 1 [Europe & C. Asia] lexp      dbl      44     17    62    72.5     4.95    79
 #> 2 1 [Europe & C. Asia] gnppc     dbl      43     42   170 11284.  12920.   46650
@@ -137,9 +122,9 @@ tab1(lifeexp_tab, region:lexp_70)
 #> 2 TRUE     47    69.1 100    69.1     100
 ```
 
-`tab2()` 将联合频数排列成交叉表，地区为行，预期寿命类别为列。 使用 `fre2(lifeexp_tab, region, lexp_70, .pct = "row")` 查看行百分比。 用 `.drop = FALSE` 保留未出现的类别，用 `.fisher = TRUE` 对二乘二列联表进行精确检验。 对于多选题，`mrtab(d, q1:q5)` 分别计算占受访者和占全部选择次数的百分比。 默认只统计至少选择一项的受访者。若要计入已作答但未选择任何选项的人，请设置 `.include = TRUE`。
+`tab2()` 将联合频数排列成交叉表，地区为行，预期寿命类别为列。 使用 `fre2(lifeexp_tab, region, lexp_70, .pct = "row")` 查看行百分比。 用 `.drop = FALSE` 保留未出现的类别，用 `.exact = TRUE` 对二乘二列联表进行精确检验。 对于多选题，`mrtab(d, q1:q5)` 分别计算占受访者和占全部选择次数的百分比。 默认只统计至少选择一项的受访者。若要计入已作答但未选择任何选项的人，请设置 `.include = TRUE`。
 
-`tab()` 和 `tab2()` 默认保留缺失回答，对应 Stata 的 `tabulate, missing`。设置 `.missing = FALSE` 仅统计完整观测。频数权重必须是整数，权重为零的观测不参与计算。 `summ()` 返回未经缩放的中位绝对偏差，与 `egen mad()` 一致。
+`tab()` 和 `tab2()` 默认保留缺失回答。设置 `.missing = FALSE` 仅统计完整观测。频数权重必须是整数，权重为零的观测不参与计算。
 
 ``` r
 tab2(lifeexp_tab, region:lexp_70)
@@ -167,6 +152,37 @@ tab(lifeexp, lexp) |> print_interval(n = 6)
 #> # ... 14 rows omitted between displayed positions; use print(x, n = Inf) to
 #> # show all rows.
 ```
+
+## 兼容性
+
+从 0.5.0 版开始，更新 tidystata 后，原有代码应当可以继续运行。函数名、参数名、默认值和结果列名保持不变。 如果确实需要替换，旧写法会继续可用并给出警告，至少保留一个版本。对错误结果的修正会列在[更新日志](https://socimh.github.io/tidystata/news/)中。
+
+部分操作沿用 Stata 的计算约定。频数表默认保留缺失回答，对应 `tabulate, missing`。`summ()` 返回未经缩放的中位绝对偏差，与 `egen mad()` 一致。可以用 `varlist()` 按 Stata 的变量列表语法选列。
+
+`findit()` 为 Stata 命令推荐对应的 R 函数。
+
+``` r
+findit(reg, robust)
+```
+
+    # Heteroskedasticity-robust standard errors [fixest]
+    Stata: regress y x1 x2, robust
+    R:     fixest::feols(y ~ x1 + x2, data = data, vcov = "hetero")
+    # Note: Match fixest covariance small-sample corrections and singleton handling with Stata; the same formula does not guarantee identical standard errors or retained observations.
+
+    # 17 broader regress examples. Browse the family: findit(regress)
+
+``` r
+findit("egen rowmean")
+```
+
+    # Average available values across columns [tidystata]
+    Stata: egen z = rowmean(x y)
+    R:     mutate(data, z = row_mean(x, y))
+
+    # 70 broader egen examples. Browse the family: findit(egen)
+
+一般查询（如 `findit(egen)`）会列出相关操作。也可以直接输入完整的命令， 例如 `findit("tab sex region, row")`。完整的命令对照表请参阅 [从 Stata 转向 R](https://socimh.github.io/tidystata/articles/coming-from-stata-zh.html)。
 
 ## 了解更多
 

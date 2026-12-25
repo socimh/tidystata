@@ -9,6 +9,7 @@
 #include <Rmath.h>
 #include <algorithm>
 #include <cfloat>
+#include <climits>
 #include <cmath>
 #include <cstdint>
 #include <cstring>
@@ -52,12 +53,38 @@ double summary_median(const std::vector<double>& sorted)
     return summary_mean(std::vector<double>{sorted[mid - 1], sorted[mid]}, reusable);
 }
 
+// Survey codes and rounded amounts often occupy a small integer range.
+// Keep the stable sort for nonintegers and for ties with distinct zero signs.
+bool summary_counting_sort(std::vector<double>& values)
+{
+    int low = INT_MAX, high = INT_MIN;
+    for (double value : values) {
+        if (!(value >= INT_MIN && value <= INT_MAX) ||
+            value != std::trunc(value) || (value == 0 && std::signbit(value))) {
+            return false;
+        }
+        const int key = static_cast<int>(value);
+        low = std::min(low, key);
+        high = std::max(high, key);
+    }
+    const int64_t width = static_cast<int64_t>(high) - low + 1;
+    if (width > 262144 || static_cast<size_t>(width) > values.size()) return false;
+    std::vector<size_t> counts(static_cast<size_t>(width));
+    for (double value : values) ++counts[static_cast<int>(value) - low];
+    auto next = values.begin();
+    for (size_t i = 0; i < counts.size(); ++i) {
+        next = std::fill_n(next, counts[i], low + static_cast<int>(i));
+    }
+    return true;
+}
+
 void summary_sort(std::vector<double>& values, std::vector<double>& scratch)
 {
     if (values.size() <= 2048) {
         std::stable_sort(values.begin(), values.end(), summary_less);
         return;
     }
+    if (summary_counting_sort(values)) return;
     scratch.resize(values.size());
     for (unsigned shift = 0; shift < 64; shift += 8) {
         size_t offsets[256] = {};
@@ -220,11 +247,16 @@ double summary_quantile(const std::vector<double>& sorted, double p, bool groupe
             out[g] = loc;
             continue;
         }
-        kept.assign(rows, rows + first);
+        // Write every row and advance only past observed ones, which avoids an
+        // unpredictable branch when missing values are scattered.
+        if (kept.size() < static_cast<size_t>(size)) kept.resize(size);
+        std::copy(rows, rows + first, kept.begin());
+        R_xlen_t used = first;
         for (R_xlen_t i = first + 1; i < size; ++i) {
-            if (!mask[rows[i] - 1]) kept.push_back(rows[i]);
+            kept[used] = rows[i];
+            used += !mask[rows[i] - 1];
         }
-        out[g] = writable::integers(kept.begin(), kept.end());
+        out[g] = writable::integers(kept.begin(), kept.begin() + used);
     }
     return out;
 }
@@ -422,13 +454,17 @@ double summary_weighted_quantile(const std::vector<summary_weighted_value>& sort
 } // namespace
 
 // Let R handle recycling, exclusions and diagnostics for exceptional inputs.
-[[cpp11::register]] bool weights_complete(doubles weights)
+[[cpp11::register]] SEXP weights_status(doubles weights, bool frequency)
 {
     const double* values = REAL_RO(weights);
+    bool fractional = false, zero = false;
     for (R_xlen_t i = 0; i < weights.size(); ++i) {
-        if (!std::isfinite(values[i]) || values[i] < 0) return false;
+        const double value = values[i];
+        if (!std::isfinite(value) || value < 0) return R_NilValue;
+        if (frequency && value != std::trunc(value)) fractional = true;
+        if (value == 0) zero = true;
     }
-    return true;
+    return writable::logicals({fractional, zero});
 }
 
 [[cpp11::register]] writable::list group_weighted_summary_dbl(
@@ -583,17 +619,75 @@ double summary_weighted_quantile(const std::vector<summary_weighted_value>& sort
     const R_xlen_t size = Rf_xlength(x);
     if (!size || size > INT_MAX) return R_NilValue;
     const int* values = TYPEOF(x) == LGLSXP ? LOGICAL_RO(x) : INTEGER_RO(x);
-    int minimum = INT_MAX, maximum = INT_MIN;
-    bool missing = false;
-    for (R_xlen_t i = 0; i < size; ++i) {
-        const int value = values[i];
-        if (value == NA_INTEGER) missing = true;
-        else { minimum = std::min(minimum, value); maximum = std::max(maximum, value); }
+    // Scattered missing values make a branch per element unpredictable. NA is
+    // the smallest integer, so it never raises the maximum. Shifted by one as
+    // an unsigned number it becomes the largest, so it never lowers the minimum.
+    constexpr int lanes = 4;
+    constexpr unsigned int offset = 0x7fffffffu;
+    unsigned int low[lanes], high[lanes];
+    int top[lanes];
+    std::fill(low, low + lanes, UINT_MAX);
+    std::fill(high, high + lanes, 0u);
+    std::fill(top, top + lanes, INT_MIN);
+    auto update = [&](int lane, int value) {
+        const unsigned int shifted = static_cast<unsigned int>(value) + offset;
+        low[lane] = std::min(low[lane], shifted);
+        high[lane] = std::max(high[lane], shifted);
+        top[lane] = std::max(top[lane], value);
+    };
+    R_xlen_t i = 0;
+    for (; i + lanes <= size; i += lanes) {
+        update(0, values[i]);
+        update(1, values[i + 1]);
+        update(2, values[i + 2]);
+        update(3, values[i + 3]);
     }
-    if (maximum == INT_MIN) { minimum = 0; maximum = -1; }
+    for (; i < size; ++i) update(0, values[i]);
+    const bool missing = *std::max_element(high, high + lanes) == UINT_MAX;
+    int maximum = *std::max_element(top, top + lanes);
+    int minimum = 0;
+    if (maximum == INT_MIN) {
+        maximum = -1;
+    } else {
+        // Undo the shift without leaving the range of int.
+        const unsigned int smallest = *std::min_element(low, low + lanes);
+        minimum = static_cast<int>(static_cast<int64_t>(smallest) - offset);
+    }
     const int64_t span = static_cast<int64_t>(maximum) - minimum + 1;
     if (span + missing > size) return R_NilValue;
     return writable::integers({minimum, static_cast<int>(span), static_cast<int>(missing)});
+}
+
+// A bounded count table avoids materializing a group identifier and a
+// multiplicity for every input row when a pair of integer keys is unsorted.
+static SEXP unordered_pair_counts(list keys)
+{
+    sexp a = tab_integer_range(VECTOR_ELT(keys, 0));
+    sexp b = tab_integer_range(VECTOR_ELT(keys, 1));
+    if (a == R_NilValue || b == R_NilValue) return R_NilValue;
+    const int* left = INTEGER_RO(a);
+    const int* right = INTEGER_RO(b);
+    if (left[2] || right[2]) return R_NilValue;
+    const R_xlen_t n = Rf_xlength(VECTOR_ELT(keys, 0));
+    const int64_t cells = static_cast<int64_t>(left[1]) * right[1];
+    if (cells > 2 * static_cast<int64_t>(n) || cells > 4194304) return R_NilValue;
+
+    const int* x = INTEGER_RO(VECTOR_ELT(keys, 0));
+    const int* y = INTEGER_RO(VECTOR_ELT(keys, 1));
+    std::vector<int> frequency(static_cast<size_t>(cells));
+    for (R_xlen_t i = 0; i < n; ++i) {
+        if (i % 65536 == 0) check_user_interrupt();
+        const int cell = (x[i] - left[0]) * right[1] + (y[i] - right[0]);
+        ++frequency[cell];
+    }
+    std::vector<int> counts;
+    for (int size : frequency) {
+        if (size == 0) continue;
+        if (size > 65536) return R_NilValue;
+        if (counts.size() < static_cast<size_t>(size)) counts.resize(size);
+        ++counts[size - 1];
+    }
+    return writable::integers(counts.begin(), counts.end());
 }
 
 // Count adjacent key runs only while the input is lexicographically sorted.
@@ -616,7 +710,10 @@ double summary_weighted_quantile(const std::vector<summary_weighted_value>& sort
         bool same = i > 0;
         for (const int* x : columns) {
             if (x[i] == NA_INTEGER) return R_NilValue;
-            if (same && x[i] < x[i - 1]) return R_NilValue;
+            if (same && x[i] < x[i - 1]) {
+                if (columns.size() == 2) return unordered_pair_counts(keys);
+                return R_NilValue;
+            }
             if (same && x[i] != x[i - 1]) same = false;
         }
         if (!same && length) {
@@ -726,43 +823,64 @@ double summary_weighted_quantile(const std::vector<summary_weighted_value>& sort
     if (span > 65536 || key.size() != weights.size()) return R_NilValue;
     const int* keys = INTEGER_RO(key);
     const double* w = REAL_RO(weights);
-    std::vector<int> index(span, -1), first;
-    double smallest = R_PosInf, largest = 0;
-    auto group = [&](R_xlen_t i) -> int& {
-        return index[keys[i] == NA_INTEGER ? bounds[1] : keys[i] - bounds[0]];
-    };
-    for (R_xlen_t i = 0; i < key.size(); ++i) {
-        if (!std::isfinite(w[i]) || w[i] < 0) return R_NilValue;
-        if (w[i] > 0) smallest = std::min(smallest, w[i]);
-        largest = std::max(largest, w[i]);
-        int& g = group(i);
-        if (g < 0) {
-            g = static_cast<int>(first.size());
-            first.push_back(keys[i]);
-        }
-    }
-    if (largest > 0 && smallest / largest < DBL_MIN) return R_NilValue;
     const R_xlen_t width = columns.size();
-    writable::doubles means(width * first.size());
+    if (!width) return R_NilValue;
+
+    // Accumulate directly at the key offset. Only the final output needs
+    // dense group numbers. Retain the original within-group addition order.
+    struct totals {
+        long double numerator = 0;
+        long double mass = 0;
+    };
+    std::vector<totals> sums(span);
+    std::vector<int> first;
+    std::vector<unsigned char> seen(span);
+    auto slot = [&](R_xlen_t i) {
+        return keys[i] == NA_INTEGER ? bounds[1] : keys[i] - bounds[0];
+    };
+    writable::doubles means;
+    bool check_range = false;
     for (R_xlen_t j = 0; j < width; ++j) {
         check_user_interrupt();
         SEXP column = VECTOR_ELT(columns, j);
         if (Rf_xlength(column) != key.size()) return R_NilValue;
         const numeric_view x(column);
-        std::vector<long double> numerator(first.size()), mass(first.size());
         for (R_xlen_t i = 0; i < key.size(); ++i) {
+            const int k = slot(i);
+            if (!j) {
+                // Even the smallest/largest ratio in this interval is normal.
+                // Only extreme weights need a full min/max check.
+                if (!(w[i] >= 1e-150 && w[i] <= 1e150)) check_range = true;
+                if (!seen[k]) {
+                    seen[k] = 1;
+                    first.push_back(keys[i]);
+                }
+            }
             const double value = x[i];
-            if (!w[i] || std::isnan(value)) continue;
-            const int g = group(i);
+            if (std::isnan(value)) continue;
             const double product = value * w[i];
-            numerator[g] += product;
-            mass[g] += w[i];
+            sums[k].numerator += product;
+            sums[k].mass += w[i];
+        }
+        if (!j) {
+            if (check_range) {
+                double smallest = R_PosInf, largest = 0;
+                for (R_xlen_t i = 0; i < key.size(); ++i) {
+                    if (!std::isfinite(w[i]) || w[i] < 0) return R_NilValue;
+                    if (w[i] > 0) smallest = std::min(smallest, w[i]);
+                    largest = std::max(largest, w[i]);
+                }
+                if (largest > 0 && smallest / largest < DBL_MIN) return R_NilValue;
+            }
+            means = writable::doubles(width * first.size());
         }
         for (size_t g = 0; g < first.size(); ++g) {
-            const double sum = summary_sum(numerator[g]);
-            const double total = summary_sum(mass[g]);
+            totals& group = sums[first[g] == NA_INTEGER ? bounds[1] : first[g] - bounds[0]];
+            const double sum = summary_sum(group.numerator);
+            const double total = summary_sum(group.mass);
             if (!std::isfinite(sum) || !std::isfinite(total) || (total && !sum)) return R_NilValue;
             means[g * width + j] = total ? sum / total : NA_REAL;
+            group = totals{};
         }
     }
     writable::integers labels(first.begin(), first.end());
@@ -792,6 +910,47 @@ static SEXP compact_summary(integers key, list columns, bool need_n, bool need_s
         ++sizes[id];
     }
     const R_xlen_t groups = first.size();
+    // For a single mean, two sequential scans can apply the same correction
+    // as summary_mean without gathering rows into separate group buffers.
+    if (!full && !need_n && !need_sd && columns.size() == 1 && groups <= 1024) {
+        SEXP column = VECTOR_ELT(columns, 0);
+        if (Rf_xlength(column) != key.size()) stop("Column length must match group keys.");
+        const numeric_view values(column);
+        std::vector<long double> center(groups), residual(groups);
+        std::vector<int> observed(groups);
+        auto group = [&](R_xlen_t i) {
+            return lookup[keys[i] == NA_INTEGER ? bounds[1] : keys[i] - bounds[0]];
+        };
+        for (R_xlen_t i = 0; i < key.size(); ++i) {
+            const double x = values[i];
+            if (std::isnan(x)) continue;
+            const int g = group(i);
+            center[g] += x;
+            ++observed[g];
+        }
+        bool finite = true;
+        for (R_xlen_t g = 0; g < groups; ++g) {
+            if (!std::isfinite(static_cast<double>(center[g]))) finite = false;
+            if (observed[g]) center[g] /= observed[g];
+        }
+        // Let the general kernel recompute overflowing totals.
+        if (finite) {
+            check_user_interrupt();
+            for (R_xlen_t i = 0; i < key.size(); ++i) {
+                const double x = values[i];
+                if (std::isnan(x)) continue;
+                const int g = group(i);
+                residual[g] += x - center[g];
+            }
+            writable::doubles means(groups);
+            for (R_xlen_t g = 0; g < groups; ++g) {
+                means[g] = observed[g] ? static_cast<double>(center[g] + residual[g] / observed[g]) : NA_REAL;
+            }
+            writable::integers labels(first.begin(), first.end());
+            const R_xlen_t empty = 0;
+            return writable::list({labels, writable::integers(empty), means, writable::doubles(empty)});
+        }
+    }
     // Stable counting sort keeps each group's input order. Reuse the row
     // positions for every column, filtering only while gathering values.
     std::vector<int> positions(key.size()), ends(groups);
@@ -949,12 +1108,23 @@ static SEXP compact_summary(integers key, list columns, bool need_n, bool need_s
     std::unordered_map<std::string, int> identities;
     std::vector<sexp> protected_strings;
     std::vector<int> first;
+    // For materialized, low-cardinality strings, avoid an R accessor and
+    // a dictionary probe for every row. Pointer collisions use the dictionary.
+    const SEXP* values = static_cast<const SEXP*>(DATAPTR_OR_NULL(x));
+    SEXP recent[256] = {};
+    int codes[256] = {};
+    int* output = INTEGER(ids);
     int missing = 0;
     for (R_xlen_t i = 0; i < x.size(); ++i) {
         if (i % 65536 == 0) check_user_interrupt();
-        SEXP value = STRING_ELT(x, i);
+        SEXP value = values ? values[i] : STRING_ELT(x, i);
+        const size_t slot = (reinterpret_cast<uintptr_t>(value) >> 4) & 255;
+        if (recent[slot] == value) {
+            output[i] = codes[slot];
+            continue;
+        }
         auto cached = pointers.find(value);
-        if (cached != pointers.end()) { ids[i] = cached->second; continue; }
+        if (cached != pointers.end()) { output[i] = cached->second; continue; }
         // ALTREP character vectors need not retain a materialized CHARSXP.
         protected_strings.emplace_back(value);
         int id = 0;
@@ -978,7 +1148,9 @@ static SEXP compact_summary(integers key, list columns, bool need_n, bool need_s
             missing = id;
         }
         pointers.emplace(value, id);
-        ids[i] = id;
+        recent[slot] = value;
+        codes[slot] = id;
+        output[i] = id;
     }
     writable::integers locations(first.size());
     std::copy(first.begin(), first.end(), INTEGER(locations));
@@ -1021,6 +1193,47 @@ static SEXP compact_summary(integers key, list columns, bool need_n, bool need_s
 // Both dimensions have dense integer identities. A character dimension supplies
 // appearance codes plus R/vctrs's order of its compact dictionary. Other integer
 // dimensions use their raw values and range, including a final missing cell.
+// Unweighted counts of dense integer cells. The count and first row share one
+// record, so each input row touches a single table entry.
+static SEXP dense_cell_counts(
+    const int* values, const int* others, R_xlen_t size, const integers& range,
+    const integers& other_range, size_t cells, bool integer_first)
+{
+    struct cell { int count = 0; int first = 0; };
+    std::vector<cell> table(cells);
+    const int64_t low = range[0], missing = range[1];
+    const uint64_t dimension = static_cast<uint64_t>(range[1]) + range[2];
+    const int64_t other_low = others ? static_cast<int64_t>(other_range[0]) : 0;
+    const int64_t other_missing = others ? static_cast<int64_t>(other_range[1]) : 0;
+    const uint64_t other_dimension = others ?
+        static_cast<uint64_t>(other_range[1]) + other_range[2] : 1;
+    const uint64_t step = integer_first ? other_dimension : 1;
+    const uint64_t other_step = integer_first ? 1 : dimension;
+    R_xlen_t observed = 0;
+    for (R_xlen_t start = 0; start < size; start += 65536) {
+        check_user_interrupt();
+        const R_xlen_t end = std::min<R_xlen_t>(size, start + 65536);
+        for (R_xlen_t i = start; i < end; ++i) {
+            // Identities below the range wrap to large values and fail the check.
+            const uint64_t id = static_cast<uint64_t>(
+                values[i] == NA_INTEGER ? missing : values[i] - low);
+            const uint64_t other_id = !others ? 0 : static_cast<uint64_t>(
+                others[i] == NA_INTEGER ? other_missing : others[i] - other_low);
+            if (id >= dimension || other_id >= other_dimension) stop("Invalid category identity.");
+            cell& entry = table[id * step + other_id * other_step];
+            if (entry.count++ == 0) { entry.first = static_cast<int>(i + 1); ++observed; }
+        }
+    }
+    writable::integers locations(observed), counts(observed);
+    R_xlen_t k = 0;
+    for (const cell& entry : table) {
+        if (!entry.count) continue;
+        locations[k] = entry.first;
+        counts[k++] = entry.count;
+    }
+    return writable::list({locations, counts});
+}
+
 [[cpp11::register]] SEXP tab_count_dense(
     SEXP x, integers range, SEXP other, integers other_range, integers order,
     SEXP weights, bool integer_first)
@@ -1053,6 +1266,9 @@ static SEXP compact_summary(integers key, list columns, bool need_n, bool need_s
     const int* others = one_way ? nullptr :
         TYPEOF(other) == LGLSXP ? LOGICAL_RO(other) : INTEGER_RO(other);
     const double* w = weights == R_NilValue ? nullptr : REAL_RO(weights);
+    if (!w && (one_way || other_range.size())) {
+        return dense_cell_counts(values, others, size, range, other_range, cells, integer_first);
+    }
     std::vector<int> first(cells, 0), counts(w ? 0 : cells, 0);
     std::vector<long double> sums(w ? cells : 0, 0);
     R_xlen_t observed = 0;

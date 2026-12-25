@@ -401,7 +401,7 @@ test_that("weighted counts skip numeric conversion and preserve row counts", {
   expect_equal(out$n, c(0, 2))
   expect_identical(out$unique, c(0L, 2L))
   expect_identical(out$miss_n, c(1L, 0L))
-  expect_equal(out$valid_pct, c(0, 1))
+  expect_equal(out$valid_pct, c(0, 100))
 })
 
 test_that("prepared weights stay aligned after missing-key and weight filtering", {

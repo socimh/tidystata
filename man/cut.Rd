@@ -48,18 +48,19 @@ element of \code{x} or a scalar recycled to its length, like Stata's
 rule. Zero or missing weights give missing codes. Weights are unavailable
 with \code{method = "rank"}.}
 
-\item{breaks}{For \code{cut_breaks()}, two or more increasing boundaries define
-the covered range. A single number is an interior cutpoint. \code{NULL} uses
-the median as an interior cutpoint.}
+\item{breaks}{For \code{cut_breaks()}, two or more strictly increasing boundaries
+define the covered range. A single number is an interior cutpoint. \code{NULL}
+uses the median as an interior cutpoint.}
 
 \item{right}{The default \code{FALSE} with explicit boundaries uses \verb{a <= x < b},
 as in Stata's \verb{egen cut(), at()}. The \code{TRUE} extension uses right-closed
 intervals spanning the data, including the minimum.}
 }
 \value{
-Numeric lower endpoints for explicit left-closed boundaries,
-integer codes when requested or in grouped quantile mode, and an
-ordered factor for labelled results. Missing positions are preserved.
+An ordered factor of interval labels by default. Integer codes
+with \code{labels = FALSE} or in grouped quantile mode, and numeric lower
+endpoints with \code{labels = NULL} for explicit left-closed boundaries.
+Missing positions are preserved.
 }
 \description{
 Group numeric values using quantiles, equal widths, or chosen cutpoints:
@@ -95,7 +96,8 @@ Inside grouped \code{\link[dplyr:mutate]{dplyr::mutate()}}, each group has its o
 Because those labels cannot be combined, \code{cut_quantile()} defaults to integer
 codes, like Stata's \verb{xtile, by()}; \code{labels = TRUE} requests labels explicitly.
 \code{cut_length()} and the single-cutpoint convenience in \code{cut_breaks()}
-produce ordered factors by default.
+produce ordered factors by default. Their levels can differ by group and
+then cannot be combined; use \code{labels = FALSE} for integer codes.
 
 \strong{Limits and interval endpoints}
 
@@ -104,7 +106,10 @@ weighted, the limit counts rows with positive weights. As in Stata,
 missing measurements can count toward the limit but receive no group code
 and do not enter the cutpoint calculation. A constant occupies group 1.
 Empty and all-missing quantile
-inputs are rejected. Equal-width intervals require finite, varying values.
+inputs are rejected. \code{cut_length()} and \code{cut_breaks()} also reject
+all-missing inputs, even with explicit boundaries, including an
+all-missing group in grouped \code{\link[dplyr:mutate]{dplyr::mutate()}}. Equal-width intervals
+require finite, varying values.
 With explicit left-closed boundaries, values below the first boundary or
 at or above the final boundary receive missing results.
 }

@@ -467,3 +467,17 @@ test_that("fre: quality control frequencies", {
   result <- fre(df, defect_type, .by = shift, .type = "tibble")
   expect_true("shift" %in% names(result))
 })
+
+test_that("labelled tagged missing values display their labels", {
+  x <- haven::labelled(
+    c(1, haven::tagged_na("a"), 1, haven::tagged_na("b")),
+    c(Yes = 1, Refused = haven::tagged_na("a"))
+  )
+  out <- fre(data.frame(x), x)
+  expect_identical(out$x[1:3], c("Yes", "Refused", ".b"))
+  d <- data.frame(g = x, a = 1:4, b = 1)
+  expect_identical(
+    names(tab2(d, a, b, .by = g)),
+    c("g = Yes", "g = Refused", "g = .b")
+  )
+})

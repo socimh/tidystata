@@ -4,7 +4,7 @@
 \alias{codebook}
 \title{Inspect a dataset's codebook}
 \usage{
-codebook(.data, ..., .detail = TRUE)
+codebook(.data, ..., .detail = FALSE)
 }
 \arguments{
 \item{.data}{A data frame, tibble, or data.table.}
@@ -14,15 +14,16 @@ codebook(.data, ..., .detail = TRUE)
 \code{\link[=select_or_transmute]{select_or_transmute()}}. Existing columns, selection helpers, and named
 expressions can be mixed. Omit to include all columns.}
 
-\item{.detail}{Include \code{miss_n} and \code{miss_pct} (0–100) before \code{unique}.
-Defaults to \code{TRUE}.
-The percentage is missing for zero rows.}
+\item{.detail}{If \code{TRUE}, add statistics that suit each variable's type, as
+described under Detailed statistics. Defaults to \code{FALSE}.}
 }
 \value{
 An ungrouped table with one row per selected variable, in selection
 order, with \code{variable}, \code{type}, \code{n} (observed values), \code{miss_n},
-\code{miss_pct}, and \code{unique} (distinct observed values). A \code{label} column is included when labels are
-available. Empty or entirely missing columns have zero counts; selecting no
+\code{miss_pct} (0–100), and \code{unique} (distinct observed values). A \code{label}
+column is included when labels are available. \code{.detail = TRUE} adds typed
+statistic columns after \code{unique}. The missing percentage is \code{NA} for zero
+rows. Empty or entirely missing columns have zero counts; selecting no
 columns returns zero rows with the same schema. The input's data.frame,
 tibble, or data.table container and
 supported preview settings are preserved; other subclasses are not
@@ -33,6 +34,10 @@ Inspect the types, observed counts, distinct observed values, and variable
 labels of a dataset or selected columns.
 }
 \details{
+The default is a short table that is easy to filter and join, similar to
+Stata's \verb{codebook, compact}. Use \code{.detail = TRUE} for statistics closer to
+Stata's full \code{codebook}.
+
 \strong{Counting}
 \itemize{
 \item Counts ignore existing groups. Data are ungrouped before selection, so
@@ -50,12 +55,41 @@ rows, excluding rows with missing cells.
 Unlabelled variables receive \code{NA} when a label column is present.
 \item Units are appended to \code{type} when available.
 }
+
+\strong{Detailed statistics}
+
+With \code{.detail = TRUE}, each statistic has its own typed column, and columns
+for variable types that do not occur are omitted. A statistic that does not
+apply to a variable is \code{NA}. All statistics exclude missing observations.
+\itemize{
+\item Numeric variables: \code{mean}, \code{sd}, \code{min}, \code{median} and \code{max}.
+\item Factors, haven-labelled variables and strings: the most frequent value
+(\code{top}) and its count (\code{top_n}). Ties use the first value in category
+order.
+\item Strings: the number of empty strings (\code{empty}), and the shortest and
+longest observed length (\code{min_length}, \code{max_length}).
+\item Logical variables: counts and percentages of observed rows (\code{true_n},
+\code{false_n}, \code{true_pct}, \code{false_pct}).
+\item Dates and datetimes: separate ranges (\code{date_min}, \code{date_max},
+\code{datetime_min}, \code{datetime_max}). Datetimes display in the
+time zone of the data, or in UTC when the variables use different zones.
+}
+
+Other types show only the standard columns.
+
+\strong{Parallel processing}
+
+Wide integer data can use OpenMP when available. The default uses one
+thread; \code{options(tidystata.threads)} accepts whole numbers from one through
+six, as described in \code{\link[=summ]{summ()}}. Invalid settings use one thread with a
+warning once per session.
 }
 \examples{
 # All variables
 codebook(lifeexp)
 
-codebook(lifeexp, .detail = FALSE)
+# Add statistics for each variable's type
+codebook(lifeexp, .detail = TRUE)
 
 # Selected variables
 codebook(lifeexp, 1:4)
@@ -77,7 +111,6 @@ Other inspection functions:
 \code{\link[=browse]{browse()}},
 \code{\link[=misstable]{misstable()}},
 \code{\link{names}},
-\code{\link[=profile_data]{profile_data()}},
 \code{\link[=var_type]{var_type()}},
 \code{\link[=variables]{variables()}}
 }

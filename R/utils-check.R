@@ -19,6 +19,16 @@ check_bool <- function(
   stop_input_type(x, "`TRUE` or `FALSE`", ..., arg = arg, call = call)
 }
 
+# An untouched vector of choices or one exact choice needs no
+# `rlang::arg_match()`, which can take longer than summarising small data.
+is_known_choice <- function(x, choices) {
+  identical(x, choices) ||
+    (is.character(x) &&
+      length(x) == 1L &&
+      is.null(attributes(x)) &&
+      x %in% choices)
+}
+
 check_string <- function(
   x,
   ...,

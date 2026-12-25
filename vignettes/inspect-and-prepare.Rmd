@@ -55,9 +55,8 @@ survey |> variables_search("assessment")
 
 Use `ds()` for a vector of matching names, or `codebook()` for types and counts.
 The codebook includes missing counts and percentages by default.
-Use `.detail = FALSE` for the compact columns from version 0.4.3.
-`profile_data(lifeexp)` adds numeric summaries and category frequencies in
-separate columns, so labelled regions stay categorical.
+`codebook(lifeexp, .detail = TRUE)` adds numeric summaries and category
+frequencies in separate columns, so labelled regions stay categorical.
 The same tidy selection works when inspecting or calculating:
 
 ```{r select}

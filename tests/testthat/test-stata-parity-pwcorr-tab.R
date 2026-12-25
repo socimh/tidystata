@@ -34,7 +34,7 @@ test_that("tab2(.chi2 = TRUE) matches tabulate, chi2 V", {
     expected <- chi2[chi2$wt == wt, ]
     expect_equal(test$n, expected$N)
     expect_stata_equal(test$statistic, expected$chi2)
-    expect_stata_equal(test$p_value, expected$p)
+    expect_stata_equal(test$p, expected$p)
     expect_stata_equal(test$cramers_v, expected$cramers_v)
   }
 })

@@ -23,9 +23,9 @@
 #'   `xtile ... [aweight = w]`. Cutpoints follow Stata's weighted percentile
 #'   rule. Zero or missing weights give missing codes. Weights are unavailable
 #'   with `method = "rank"`.
-#' @param breaks For `cut_breaks()`, two or more increasing boundaries define
-#'   the covered range. A single number is an interior cutpoint. `NULL` uses
-#'   the median as an interior cutpoint.
+#' @param breaks For `cut_breaks()`, two or more strictly increasing boundaries
+#'   define the covered range. A single number is an interior cutpoint. `NULL`
+#'   uses the median as an interior cutpoint.
 #' @param right The default `FALSE` with explicit boundaries uses `a <= x < b`,
 #'   as in Stata's `egen cut(), at()`. The `TRUE` extension uses right-closed
 #'   intervals spanning the data, including the minimum.
@@ -60,7 +60,8 @@
 #' Because those labels cannot be combined, `cut_quantile()` defaults to integer
 #' codes, like Stata's `xtile, by()`; `labels = TRUE` requests labels explicitly.
 #' `cut_length()` and the single-cutpoint convenience in `cut_breaks()`
-#' produce ordered factors by default.
+#' produce ordered factors by default. Their levels can differ by group and
+#' then cannot be combined; use `labels = FALSE` for integer codes.
 #'
 #' **Limits and interval endpoints**
 #'
@@ -69,13 +70,17 @@
 #' missing measurements can count toward the limit but receive no group code
 #' and do not enter the cutpoint calculation. A constant occupies group 1.
 #' Empty and all-missing quantile
-#' inputs are rejected. Equal-width intervals require finite, varying values.
+#' inputs are rejected. `cut_length()` and `cut_breaks()` also reject
+#' all-missing inputs, even with explicit boundaries, including an
+#' all-missing group in grouped [dplyr::mutate()]. Equal-width intervals
+#' require finite, varying values.
 #' With explicit left-closed boundaries, values below the first boundary or
 #' at or above the final boundary receive missing results.
 #'
-#' @returns Numeric lower endpoints for explicit left-closed boundaries,
-#'   integer codes when requested or in grouped quantile mode, and an
-#'   ordered factor for labelled results. Missing positions are preserved.
+#' @returns An ordered factor of interval labels by default. Integer codes
+#'   with `labels = FALSE` or in grouped quantile mode, and numeric lower
+#'   endpoints with `labels = NULL` for explicit left-closed boundaries.
+#'   Missing positions are preserved.
 #'
 #' @name cut
 #' @examples
@@ -273,6 +278,10 @@ quantile_interval_labels <- function(bounds) {
 #' @export
 cut_length <- function(x, n = 4, labels = NULL) {
   check_number_whole(n, min = 1)
+  # TRUE requests the default interval labels, as in the other cut helpers.
+  if (isTRUE(labels)) {
+    labels <- NULL
+  }
   x <- cut_numeric_input(x)
   cut_check_x(x)
   observed <- x[!is.na(x)]

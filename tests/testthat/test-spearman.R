@@ -77,3 +77,11 @@ test_that("spearman() uses normal inference for two observations", {
   expect_equal(out$r, -1)
   expect_equal(out$p, 2 * stats::pnorm(-1))
 })
+
+test_that("caught Spearman warnings return control cleanly", {
+  d <- tibble::tibble(x = 1:5, y = 1)
+  caught <- tryCatch(spearman(d, x, y), warning = conditionMessage)
+  expect_match(caught, "constant ranks")
+  expect_warning(out <- spearman(d, x, y), "constant ranks")
+  expect_equal(out$r, 1)
+})

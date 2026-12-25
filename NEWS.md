@@ -1,13 +1,73 @@
 # tidystata 0.5.0
 
+## Breaking changes
+
+* Result columns have the same name in every function. Variable names are in
+  `variable` in `summ()`, `tabstat()`, `variables()`, `variables_search()` and
+  `ds(.type = "table")`, which used `name`. The observed count in
+  `misstable()` is `n` instead of `valid_n`. The chi-squared test attached to
+  `tab2()` and `fre2()` reports `p` instead of `p_value`.
+* `valid_pct` in `summ()` and `tabstat()` is a percentage from 0 to 100, like
+  every other percentage. It was a fraction from 0 to 1.
+* `summ()` tables for dates and times list the statistics in the same order as
+  for numbers, by default (`min`, `mean`, `sd`, `max`) and with
+  `.detail = TRUE`.
+* `misstable()`, `corr()`, `pwcorr()`, `spearman()` and `duplicates_report()`
+  return the table class of the input (data frame, tibble or data.table), as
+  the other functions do. They always returned tibbles before.
+* Frequency weights must be integers. Zero weights exclude rows from
+  counts, estimates and quantile codes. A `.by` group whose weights are all
+  zero is omitted.
+* Numeric summaries return zero for an empty sum and raw median absolute
+  deviation. Multiply raw MAD by 1.4826 for the former scale.
+* `cut_breaks()` returns ordered intervals by default. With explicit
+  left-closed boundaries, values outside the range and at the upper endpoint
+  become missing. Use `labels = NULL` for lower endpoints or `labels = FALSE`
+  for zero-based codes. Explicit left-closed boundaries must be strictly
+  increasing. Quantile bins now accept constants and check group limits.
+* `codebook()` includes missing counts and percentages (`miss_n` and
+  `miss_pct`) before `unique`.
+* Empty strings count as missing in tables, indicators, codebooks and
+  row counts. Stata missing tags remain distinct in groups, tabulations,
+  duplicate checks, merge keys, panel IDs and row categories.
+* Weighted Pearson correlations use Stata's centering.
+* `destring()` reads factor levels as it reads text. Levels such as `""`
+  become missing and overflowing levels become `NA` with a warning, instead
+  of returning the factor's integer codes.
+
+## New features
+
+* `row_mean()` accepts `.min_n` to require a minimum number of observed
+  items. For example, `row_mean(items, .min_n = 3)` returns a missing score
+  for rows with fewer than three answers. The default remains one answer.
+* `findit()` adds survey table recipes for cell, row and column proportions.
+  The survey-analysis vignette compares survey and srvyr estimates with Stata.
+* `codebook(.detail = TRUE)` adds statistics that suit each variable's type:
+  numeric summaries, the most frequent category, text lengths, logical
+  shares and calendar ranges.
+* Use `.missing = FALSE` to omit missing responses from frequency tables
+  and their tests, or to exclude missing group keys in `tabstat()`.
+  Two-way tests report when they include missing categories.
+* `mrtab()` reports multiple selections by respondent and by response.
+  By default a respondent must select at least one item. Set `.include = TRUE`
+  to count respondents who answered at least one item, including nonselections.
+* `tab2()` and `fre2()` offer two-sided Fisher exact tests for 2×2 tables
+  with `.exact = TRUE`, named after the `exact` option of Stata's `tabulate`.
+* `tab()` and related functions keep unused levels and labelled categories
+  with `.drop = FALSE`.
+* `tab2()` and `fre2()` accept `.pct = "row"`, `"column"` or `"cell"`, after
+  the options of Stata's `tabulate`. Counts remain the default.
+* `stata_lag()`, `stata_lead()` and `stata_diff()` accept an optional `id`
+  vector for processing several panels in one call.
+
 ## Comparability with Stata
 
-* A reproducible comparison against StataNow 19.5 covers summary statistics,
+* A comparison against StataNow 19.5 covers summary statistics,
   correlations, tables, recoding, merges and panel operations. The randomized
-  runs checked more than 6.7 million values, including individual rows and
+  runs checked 6,774,630 values across 150 datasets, including individual rows and
   missing positions. Continuous results agreed within 1e-12 times
-  the larger of 1 and the absolute Stata value. All 954 p-value comparisons
-  agreed on significance at 0.05.
+  the larger of 1 and the absolute Stata value. All 1,094 p-value comparisons
+  agreed on whether the p-value was below 0.05.
 * Pearson tests on three nearly collinear observations now follow Stata's
   covariance rounding. Spearman tests round intermediate rank sums as Stata
   does, improving agreement for larger samples and sparse ties. Warnings
@@ -15,68 +75,66 @@
 
 ## Correctness fixes
 
+* Grouped cross-tabs give each table a distinct name, including when a key
+  contains both the text `"NA"` and missing values. Frequency ordering
+  places groups with empty-string keys after groups with complete keys.
 * Declared frequency levels preserve observed tagged missing categories and
   counts. Empty strings sort consistently across grouping types. Cross-tabs
   distinguish literal `"NA"` from missing column categories, and stacked
-  tables preserve displayed missing tags.
+  tables preserve displayed missing tags. Tagged missing values with value
+  labels display their labels; unlabelled tags display as `.a`. Ties in
+  frequency group order follow key order for distinct tags and `NaN`.
 * Pearson correlations apply Stata's three-observation rounding in both
   wide and long output.
 * Empty cutpoint vectors give a clear error, duplicate panel times get a hint
   specific to the call, and numeric overflow in `destring()` is reported as
   an invalid conversion. Warnings shorten long inputs, and `readr::problems()`
   retains the full text.
+* Spearman warnings caught by `tryCatch()` or `options(warn = 2)` no longer
+  leave native memory allocated.
+* `stata_lag()`, `stata_lead()` and `stata_diff()` return missing values for
+  infinite times. They previously matched such a row with itself.
+* `fre()`, `tab2()`, `as_dummy()` and mixed `summ(.type = "table")` results
+  write values such as 100000 in full instead of as `1e+05`. `tab2()` gives
+  separate columns to decimals that print alike, such as `0.3` and
+  `0.1 + 0.2`, instead of stopping.
+* `stata_merge()` reports only the rows it keeps, as Stata does. If an
+  `assert` check fails, the report still counts every group.
+* The `tab()` and `fre()` families explain an empty result when only grouping
+  columns are selected, as in `tab(d, g, .by = g)`.
+* `cut_length(labels = TRUE)` returns interval labels, as in the other cut
+  helpers. `mrtab()` gives a clear error when a grouping column has a
+  result column's name, and `row_mean()` rejects a `.min_n` above the number
+  of selected columns.
 
 ## Performance
 
 * Large grouped summaries, Pearson correlations, missingness tables and
   quantile bins use faster calculations. Optional OpenMP support speeds up
-  large grouped summaries and listwise Pearson correlations. The default
+  large grouped summaries, listwise Pearson correlations and wide integer
+  codebooks. The default
   remains one thread. Set `options(tidystata.threads = 2L)` through `6L`
   to request additional threads.
-* `profile_data()` and `codebook()` process wide integer datasets in batches.
+* `codebook()` processes wide integer datasets in batches.
   Panel shifts use direct lookup for compact, interleaved panels.
   `destring()`, `tostring()` and `encode()` avoid repeated work on large inputs.
-
-## Breaking changes
-
-* Frequency weights must be integers. Zero weights exclude rows from
-  counts, estimates and quantile codes.
-* Numeric summaries return zero for an empty sum and raw median absolute
-  deviation. Multiply raw MAD by 1.4826 for the former scale.
-* `cut_breaks()` returns ordered intervals by default. With explicit
-  left-closed boundaries, values outside the range and at the upper endpoint
-  become missing. Use `labels = NULL` for lower endpoints or `labels = FALSE`
-  for zero-based codes. Quantile bins now accept constants and check group limits.
-* `codebook()` includes missing counts and percentages by default. Use
-  `.detail = FALSE` to get the previous compact columns.
-* Empty strings count as missing in tables, indicators, codebooks, profiles
-  and row counts. Stata missing tags remain distinct in groups, tabulations,
-  duplicate checks, merge keys, panel IDs and row categories.
-* Weighted Pearson correlations use Stata's centering.
-
-## Other changes
-
-* `findit()` adds survey table recipes for cell, row and column proportions.
-  The survey-analysis vignette compares survey and srvyr estimates with Stata.
-
-* `profile_data()` reports typed numeric, categorical, text, logical and
-  calendar summaries in one table.
-* Use `.missing = FALSE` to omit missing responses from frequency tables
-  and their tests, or to exclude missing group keys in `tabstat()`.
-  Two-way tests report when they include missing categories.
-* `mrtab()` reports multiple selections by respondent and by response.
-  By default a respondent must select at least one item. Set `.include = TRUE`
-  to count respondents who answered at least one item, including nonselections.
-* `tab2()` and `fre2()` offer two-sided Fisher tests for 2×2 tables with
-  `.fisher = TRUE`.
-* `tab()` and related functions keep unused levels and labelled categories
-  with `.drop = FALSE`.
-
-* `tab2()` and `fre2()` accept `.pct` for row, column or overall percentages.
-  Counts remain the default.
-
-* `stata_lag()`, `stata_lead()` and `stata_diff()` accept an optional `id`
-  vector for processing several panels in one call.
+* `spearman()` reduces selection and result construction overhead for
+  ungrouped numeric data, especially for a single pair of variables.
+* Grouped means reuse compact keys and avoid unnecessary row buffers.
+  Numeric summaries can skip a full missingness scan when an early
+  observation is present, even if the first value is missing.
+* `tab()` and `tab1()` reduce overhead for small integer tables.
+  `misstable()` scans numeric columns directly for grouped counts, and
+  `duplicates_report()` counts unsorted integer key pairs directly when
+  their ranges are compact.
+* `misstable()` and `duplicates_report()` resolve bare column names without
+  evaluating a selection, which removes most of their fixed cost on small
+  data. `summ()` and `tabstat()` also skip checks that plain numeric columns
+  and default options do not need, so small summaries without groups or by
+  one text column take about a quarter of the time or less. Tables of integer
+  and factor columns count faster when missing values are scattered through
+  the data, and `tab()` and `tab1()` use their direct route for plain integer
+  columns of any length.
 
 ## Documentation
 
@@ -84,6 +142,11 @@
   toward Stata's quantile group limit.
 * The frequency table help explains where empty-string rows appear and how
   they contribute to missing subtotals.
+
+## Tests
+
+* Tests no longer rely on `dB` being a nonlinear unit, which changes in the
+  next version of units (@Enchufa2, #16).
 
 # tidystata 0.4.3
 

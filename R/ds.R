@@ -17,7 +17,7 @@
 #'
 #' @returns A character vector of selected names by default. With
 #'   `.type = "table"` or `"tibble"`, a table with one character column,
-#'   `name`, and one row per selected name, in selection order. On ungrouped
+#'   `variable`, and one row per selected name, in selection order. On ungrouped
 #'   data, an empty selection returns a zero-length vector or zero-row table.
 #'   Tables preserve the input's
 #'   data.frame, tibble, or data.table container and supported preview settings,
@@ -59,7 +59,7 @@ ds <- function(.data, ..., .type = c("vector", "table", "tibble")) {
   }
   .type <- rlang::arg_match(.type)
   if (.type != "vector") {
-    out <- tibble::as_tibble_col(ds(table_working_data(.data), ...), "name")
+    out <- tibble::as_tibble_col(ds(table_working_data(.data), ...), "variable")
     return(table_restore(
       out,
       .data,

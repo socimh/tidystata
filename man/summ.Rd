@@ -69,8 +69,8 @@ including decimals such as \code{p2.5}.}
 both \code{summ()} and \code{tabstat()}. Use \code{FALSE} for Stata's \verb{tabstat, by()} sample.
 Numeric calculations always exclude missing measurements.}
 
-\item{.name}{If \code{TRUE}, always include the \code{name} column. By default, it is
-omitted when exactly one variable is summarised.}
+\item{.name}{If \code{TRUE}, always include the \code{variable} column, which holds the
+variable names. By default, it is omitted when exactly one variable is summarised.}
 
 \item{.type}{Output form. \code{"list"} (default) returns separate tables when
 multiple variable families are present, or a single table for one family.
@@ -98,7 +98,7 @@ each variable and group. See Details for the calculation differences.}
 }
 \value{
 An ungrouped table, or a list of tables, with one row per variable
-and group. Each table contains grouping keys (if any), \code{name} (when
+and group. Each table contains grouping keys (if any), \code{variable} (when
 applicable), \code{type}, and the selected statistics.
 
 By default, \code{summ()} returns \code{n}, \code{unique}, \code{min}, \code{mean}, \code{sd}, and \code{max};
@@ -134,8 +134,8 @@ and their mean \code{xbar}. Calculations are unweighted unless weights are suppl
 \item \code{n}: Number of non-missing values.
 \item \code{unique}: Number of distinct non-missing values.
 \item \code{miss_n}: Number of missing values (alias: \code{missing}).
-\item \code{valid_pct}: Proportion of rows with a non-missing value, between 0 and 1;
-\code{n / (n + miss_n)} without weights. It is \strong{not} multiplied by 100.
+\item \code{valid_pct}: Percentage of rows with a non-missing value, from 0 to 100;
+\code{100 * n / (n + miss_n)} without weights.
 }
 
 \strong{Location and totals}
@@ -201,7 +201,9 @@ corresponding weighted medians. Weighted MAD extends Stata's unweighted
 \verb{egen mad()}. Counts and estimates exclude zero-weight observations.
 \item \strong{Totals and counts:} \code{sum} is \code{sum(w * x)} using the \emph{original},
 unrescaled weights, even for analytic weights. \code{unique}, \code{miss_n}, and
-\code{valid_pct} continue to use unweighted row counts.
+\code{valid_pct} use unweighted counts of rows with positive weights. Rows with
+zero weights are removed first, so a \code{.by} group whose weights are all
+zero is omitted.
 }
 
 The reported \code{se} is descriptive and does not account for a complex survey

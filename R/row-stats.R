@@ -27,6 +27,10 @@
 #'   omit missing values; if `FALSE`, any missing input makes that row's result
 #'   missing. Count helpers (`row_unique()`, `row_nvals()`, `row_miss()`,
 #'   `row_non_miss()`) reject `na.rm`.
+#' @param .min_n For `row_mean()`, the minimum number of observed values per
+#'   row (a whole number from 1 to the number of selected columns, default 1).
+#'   Rows with fewer observations
+#'   return a typed `NA`. With `na.rm = FALSE`, every value must also be present.
 #' @param .values For `row_min()` and `row_max()`, additional values to compare
 #'   with selected columns: a vector, or a list of vectors. Each must have
 #'   length one or the number of input rows (the current group size inside
@@ -118,6 +122,7 @@
 #' @examples
 #' tb <- tibble::tibble(x = c(1, 2, NA), y = c(3, NA, NA))
 #' row_mean(tb)
+#' row_mean(tb, .min_n = 2)
 #'
 #' row_sum(tb)
 #'
@@ -149,9 +154,19 @@
 
 #' @rdname row_egen
 #' @export
-row_mean <- function(..., na.rm = TRUE) {
+row_mean <- function(..., na.rm = TRUE, .min_n = 1L) {
   check_bool(na.rm)
-  row_numeric_summary(row_input(...), "mean", na.rm = na.rm)
+  if (!missing(.min_n)) {
+    check_number_whole(.min_n, min = 1L, max = .Machine$integer.max)
+    .min_n <- as.integer(.min_n)
+  }
+  data <- row_input(...)
+  if (.min_n > ncol(data)) {
+    cli::cli_abort(
+      "{.arg .min_n} ({(.min_n)}) can't exceed the number of selected columns ({ncol(data)})."
+    )
+  }
+  row_numeric_summary(data, "mean", na.rm = na.rm, min_n = .min_n)
 }
 
 #' @rdname row_egen
@@ -578,7 +593,8 @@ row_numeric_summary <- function(
   data,
   operation,
   na.rm = TRUE,
-  call = rlang::caller_env()
+  call = rlang::caller_env(),
+  min_n = 1L
 ) {
   plain <- vapply(
     data,
@@ -625,8 +641,7 @@ row_numeric_summary <- function(
     }
     data <- tibble::as_tibble(values)
   }
-  # The kernels return NA where too few values are observed (one, or two for
-  # var and sd) or, with na.rm = FALSE, where any value is missing.
+  # Kernels enforce the minimum count and the complete-row rule together.
   out <- if (nrow(data) == 0L) {
     numeric()
   } else {
@@ -637,7 +652,8 @@ row_numeric_summary <- function(
       mean = row_mean_dbl(
         columns,
         na.rm,
-        isTRUE(.Machine$sizeof.longdouble > 0)
+        isTRUE(.Machine$sizeof.longdouble > 0),
+        min_n
       ),
       median = row_median_dbl(columns, na.rm),
       var = row_var_dbl(columns, na.rm),

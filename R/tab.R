@@ -31,13 +31,14 @@
 #'   For one-way and joint tables, existing [dplyr::group_by()] groups are
 #'   inherited unless `.by` is supplied. `tab2()` and `fre2()` require
 #'   explicit `.by` to create separate cross-tables for each group. Grouping
-#'   keys are not tabulated.
+#'   keys are not tabulated; a message says so when nothing else is selected.
 #' @param .desc If `TRUE`, sort categories by decreasing frequency within each
 #'   group; missing categories remain last. Defaults to `FALSE`.
 #' @param .group_order Order group blocks by `"keys"` (default) or decreasing
 #'   `"frequency"` (weighted totals when weights are supplied). Groups with
-#'   any missing key follow complete-key groups; within each set, frequency
-#'   ties follow key order. Does not change category order within groups.
+#'   any missing key, including an empty string, follow complete-key groups.
+#'   Within each set, frequency ties follow key order. Does not change
+#'   category order within groups.
 #' @param .total If `TRUE`, add totals, as in the corresponding `fre()` family
 #'   function. Defaults to `FALSE` for `tab()`, `tab1()`, and `tab2()`; the
 #'   `fre()` family always includes totals.
@@ -70,14 +71,14 @@
 #'   zero counts. Within observed groups, declared axes cross with observed
 #'   combinations of other keys. Missing codes only appear when observed.
 #'   Expansion is limited to one million cells per expanded table.
-#' @param .fisher Report a two-sided Fisher exact test. After removing
+#' @param .exact Report a two-sided Fisher exact test. After removing
 #'   zero margins, each table must be 2 by 2. Use unweighted data or whole
 #'   frequency weights. As for `.chi2`, visible missing categories count.
 #'   Stata also supports exact tests of larger tables.
-#'   The `"fisher"` attribute contains `p_value`, the conditional `odds_ratio`
+#'   The `"exact"` attribute contains `p`, the conditional `odds_ratio`
 #'   and 95% limits `conf_low` and `conf_high`. Flextables use a footer.
 #' @param .pct For wide tables, return counts (`"none"`, the default) or
-#'   numeric percentages of the displayed `"row"`, `"column"`, or `"overall"`
+#'   numeric percentages of the displayed `"row"`, `"column"`, or `"cell"`
 #'   table total, on a 0–100 scale.
 #' @param .chi2 If `TRUE`, report Pearson's chi-square test and Cramer's V for
 #'   cross-tabulations. Analytic weights are not supported for this test.
@@ -103,7 +104,7 @@
 #'
 #' Results are ungrouped and retain the input table class where supported.
 #' For non-flextable output, chi-square results are stored in the `"chi2"`
-#' attribute, with `statistic`, `df`, `p_value`, `cramers_v`, and `n`.
+#' attribute, with `statistic`, `df`, `p`, `cramers_v`, and `n`.
 #' Flextables display these results in a footer instead.
 #'
 #' @details
@@ -166,8 +167,11 @@
 #' headers. `tab()` and `tab1()` retain underlying category codes and types. Totals
 #' may convert a category column to character or introduce a `total` label column.
 #' Distinct category codes remain separate even if their labels coincide.
-#' When a column contains the text `"NA"`, cross-tabs use `"<missing>"`
-#' for ordinary missing values, with a numeric suffix if needed.
+#' When a column or grouping key contains the text `"NA"`, cross-tabs use
+#' `"<missing>"` for ordinary missing values in that column's headers or
+#' group names, with a numeric suffix if needed. `tab2()` and `fre2()` use
+#' `"<empty>"` for an empty-string column category. If different groups still
+#' have identical display names, later names receive a numbered suffix.
 #' Stacked frequency tables display tags such as `.a` when values are
 #' converted to text.
 #'
@@ -177,7 +181,7 @@
 #' by the corresponding total after `.flip` and sample selection.
 #' Zero denominators give `NA`. With margins, row percentages show the overall
 #' column distribution in the bottom row. Column percentages show the overall
-#' row distribution in the last column. Overall percentages use the grand
+#' row distribution in the last column. Cell percentages use the grand
 #' total throughout. Tests always use counts before adding margins.
 #'
 #' With `.chi2 = TRUE`, Pearson's chi-square test uses the
@@ -243,7 +247,7 @@
 #' attr(result, "chi2")
 #'
 #' trial <- data.frame(arm = rep(1:2, each = 4), yes = c(1, 1, 1, 0, 1, 0, 0, 0))
-#' tab2(trial, arm, yes, .fisher = TRUE)
+#' tab2(trial, arm, yes, .exact = TRUE)
 #'
 #' tab(factor(c("a", "a"), levels = c("a", "b")), .drop = FALSE)
 #'
@@ -284,7 +288,11 @@ tab <- function(
       .missing = .missing
     ))
   }
-  .group_order <- rlang::arg_match(.group_order)
+  .group_order <- if (missing(.group_order)) {
+    "keys"
+  } else {
+    rlang::arg_match(.group_order)
+  }
   if (!is.data.frame(.data)) {
     .data <- tab_vector_data(.data, ..., .by = {{ .by }})
   }
@@ -304,8 +312,10 @@ tab <- function(
   } else {
     selection$group
   }
-  .data <- dplyr::ungroup(.data)
-  .wt_type <- rlang::arg_match(.wt_type)
+  if (is.null(selection)) {
+    .data <- dplyr::ungroup(.data)
+  }
+  .wt_type <- if (missing(.wt_type)) "frequency" else rlang::arg_match(.wt_type)
   weighted <- weights_prepare(.data, rlang::enquo(.wt), .wt_type)
   .data <- weights_drop_column(
     weighted$data,
@@ -315,6 +325,18 @@ tab <- function(
   )
 
   # Prepare data
+  if (
+    !is.null(selection) &&
+      identical(class(template), class(.data)) &&
+      !.desc &&
+      .drop &&
+      missing(.missing) &&
+      .group_order == "keys" &&
+      .wt_type == "frequency"
+  ) {
+    small <- tab_selected_integers(.data, selection, weighted$weights, FALSE)
+    if (!is.null(small)) return(small)
+  }
   .data <- if (!is.null(selection)) {
     .data[c(group_vars, intersect(selection$vars, names(.data)))]
   } else {
@@ -330,6 +352,7 @@ tab <- function(
   .data <- tab_rename_reserved(.data, "tab()")
   group_vars <- names(.data)[match(group_vars, old_names)]
   check_bool(.missing)
+  tab_inform_no_variables(.data, group_vars)
 
   # Tabulate
   out <- tab_data(
@@ -342,7 +365,9 @@ tab <- function(
     include_missing = .missing,
     weight_type = .wt_type
   )
-  out$...any_miss <- NULL
+  if ("...any_miss" %in% names(out)) {
+    out$...any_miss <- NULL
+  }
 
   # Output
   table_restore(out, template)
@@ -382,7 +407,11 @@ tab1 <- function(
       .missing = .missing
     ))
   }
-  .group_order <- rlang::arg_match(.group_order)
+  .group_order <- if (missing(.group_order)) {
+    "keys"
+  } else {
+    rlang::arg_match(.group_order)
+  }
   if (!is.data.frame(.data)) {
     .data <- tab_vector_data(.data, ..., .by = {{ .by }})
   }
@@ -393,12 +422,19 @@ tab1 <- function(
   )
   # Identify group variables
   by <- rlang::enquo(.by)
-  group_vars <- extract_group_var(
-    if (rlang::quo_is_null(by)) .data else dplyr::ungroup(.data),
-    by
-  )
-  .data <- dplyr::ungroup(.data)
-  .wt_type <- rlang::arg_match(.wt_type)
+  selection <- aggregation_selection(.data, by, substitute(list(...)))
+  group_vars <- if (is.null(selection)) {
+    extract_group_var(
+      if (rlang::quo_is_null(by)) .data else dplyr::ungroup(.data),
+      by
+    )
+  } else {
+    selection$group
+  }
+  if (is.null(selection)) {
+    .data <- dplyr::ungroup(.data)
+  }
+  .wt_type <- if (missing(.wt_type)) "frequency" else rlang::arg_match(.wt_type)
   weighted <- weights_prepare(.data, rlang::enquo(.wt), .wt_type)
   .data <- weights_drop_column(
     weighted$data,
@@ -407,19 +443,41 @@ tab1 <- function(
     group_vars
   )
 
-  .type <- rlang::arg_match(.type)
-  keys <- dplyr::select(dplyr::ungroup(.data), tidyselect::all_of(group_vars))
-  values <- tab_prepare_data(.data, ..., group_vars = group_vars)
-  .data <- dplyr::bind_cols(keys, values)
+  .type <- if (missing(.type)) "list" else rlang::arg_match(.type)
+  if (
+    !is.null(selection) &&
+      identical(class(template), class(.data)) &&
+      !.desc &&
+      .drop &&
+      missing(.missing) &&
+      .group_order == "keys" &&
+      .wt_type == "frequency" &&
+      .type == "list"
+  ) {
+    small <- tab_selected_integers(.data, selection, weighted$weights, TRUE)
+    if (!is.null(small)) return(small)
+  }
+  if (is.null(selection)) {
+    keys <- dplyr::select(.data, tidyselect::all_of(group_vars))
+    values <- tab_prepare_data(.data, ..., group_vars = group_vars)
+    .data <- dplyr::bind_cols(keys, values)
+  } else {
+    .data <- .data[c(group_vars, intersect(selection$vars, names(.data)))]
+  }
   old_names <- names(.data)
   # Measured names become list names or `variable` values, never columns.
   .data <- tab_rename_reserved(.data, "tab1()", group_vars)
   group_vars <- names(.data)[match(group_vars, old_names)]
   check_bool(.missing)
+  tab_inform_no_variables(.data, group_vars)
 
   error_call <- rlang::current_env()
+  keys <- .data[group_vars]
   out <- lapply(.data[setdiff(names(.data), group_vars)], function(value) {
-    dplyr::bind_cols(.data[group_vars], tibble::tibble(value = value)) |>
+    result <- tibble::new_tibble(
+      c(as.list(keys), list(value = value)),
+      nrow = nrow(.data)
+    ) |>
       tab_data(
         group_vars,
         .desc,
@@ -429,8 +487,11 @@ tab1 <- function(
         include_missing = .missing,
         weight_type = .wt_type,
         call = error_call
-      ) |>
-      dplyr::select(-"...any_miss")
+      )
+    if ("...any_miss" %in% names(result)) {
+      result$...any_miss <- NULL
+    }
+    result
   })
 
   if (length(out) == 0L && .type[1] == "tibble") {
@@ -465,9 +526,9 @@ tab2 <- function(
   .wt = NULL,
   .wt_type = c("frequency", "analytic"),
   .chi2 = FALSE,
-  .pct = c("none", "row", "column", "overall"),
+  .pct = c("none", "row", "column", "cell"),
   .drop = TRUE,
-  .fisher = FALSE,
+  .exact = FALSE,
   .missing = TRUE
 ) {
   local_wrapper_error_call()
@@ -477,8 +538,8 @@ tab2 <- function(
   check_bool(.flip)
   check_bool(.total)
   check_bool(.chi2)
-  if (!missing(.fisher)) {
-    check_bool(.fisher)
+  if (!missing(.exact)) {
+    check_bool(.exact)
   }
   if (!missing(.drop)) {
     check_bool(.drop)
@@ -507,10 +568,10 @@ tab2 <- function(
     !missing(...),
     group_vars
   )
-  if (.fisher && !is.null(weighted$weights)) {
+  if (.exact && !is.null(weighted$weights)) {
     w <- weighted$weights
     if (.wt_type == "analytic" || any(w != floor(w))) {
-      cli::cli_abort("{.arg .fisher} requires whole-number frequency weights.")
+      cli::cli_abort("{.arg .exact} requires whole-number frequency weights.")
     }
   }
   if (.chi2 && !is.null(weighted$weights) && .wt_type == "analytic") {
@@ -529,6 +590,7 @@ tab2 <- function(
     if (is.null(simple)) select_or_transmute(input, ...) else input[simple$vars]
   }
   if (ncol(.data) == 0L) {
+    tab_inform_no_variables(keys, group_vars)
     if (.type == "flextable") {
       cli::cli_abort(
         "Flextable cross-tabulation requires two selected variables."
@@ -552,7 +614,7 @@ tab2 <- function(
       .chi2,
       .pct,
       .drop,
-      .fisher,
+      .exact,
       .missing,
       .wt_type
     ))
@@ -562,7 +624,7 @@ tab2 <- function(
   labels <- tab2_group_labels(groups$keys)
   out <- lapply(seq_along(groups$locs), function(i) {
     loc <- groups$locs[[i]]
-    if (.chi2 || .fisher) {
+    if (.chi2 || .exact) {
       cli::cli_inform("-> {labels[[i]]}")
     }
     rows <- vctrs::vec_slice(.data, loc)
@@ -581,7 +643,7 @@ tab2 <- function(
       .chi2,
       .pct,
       .drop,
-      .fisher,
+      .exact,
       .missing,
       .wt_type
     )
@@ -600,7 +662,7 @@ tab2_tables <- function(
   .chi2,
   .pct,
   .drop,
-  .fisher,
+  .exact,
   .missing,
   .wt_type
 ) {
@@ -616,14 +678,14 @@ tab2_tables <- function(
       .chi2,
       .pct,
       .drop,
-      .fisher,
+      .exact,
       .missing,
       .wt_type
     ))
   }
   pairs <- utils::combn(names(.data), 2L, simplify = FALSE)
   out <- lapply(pairs, function(pair) {
-    if (.chi2 || .fisher) {
+    if (.chi2 || .exact) {
       cli::cli_inform("-> tabulation of {pair[[1L]]} by {pair[[2L]]}")
     }
     pair_data <- dplyr::select(.data, dplyr::all_of(pair))
@@ -637,7 +699,7 @@ tab2_tables <- function(
       .chi2,
       .pct,
       .drop,
-      .fisher,
+      .exact,
       .missing,
       .wt_type
     )
@@ -646,12 +708,17 @@ tab2_tables <- function(
   out
 }
 
-# "g = a" for one key, "g = a, h = b" for several; missing keys print as NA.
+# Preserve ordinary group names while keeping each table accessible by name.
 tab2_group_labels <- function(keys) {
   parts <- lapply(names(keys), function(name) {
-    paste(name, "=", tab_display(keys[[name]], tostring(decode(keys[[name]]))))
+    x <- keys[[name]]
+    text <- tab_display(x, decode(x))
+    if (anyNA(text) && "NA" %in% text) {
+      text[is.na(text)] <- tab_unused_header("<missing>", text)
+    }
+    paste(name, "=", text)
   })
-  do.call(paste, c(parts, sep = ", "))
+  make.unique(do.call(paste, c(parts, sep = ", ")), sep = " #")
 }
 
 #' @export
@@ -665,9 +732,9 @@ fre2 <- function(
   .wt = NULL,
   .wt_type = c("frequency", "analytic"),
   .chi2 = FALSE,
-  .pct = c("none", "row", "column", "overall"),
+  .pct = c("none", "row", "column", "cell"),
   .drop = TRUE,
-  .fisher = FALSE,
+  .exact = FALSE,
   .missing = TRUE
 ) {
   tab2(
@@ -682,7 +749,7 @@ fre2 <- function(
     .chi2 = .chi2,
     .pct = rlang::arg_match(.pct),
     .drop = .drop,
-    .fisher = .fisher,
+    .exact = .exact,
     .missing = .missing
   )
 }
@@ -698,7 +765,7 @@ tab2_pair <- function(
   .chi2,
   .pct,
   .drop,
-  .fisher,
+  .exact,
   .missing,
   .wt_type
 ) {
@@ -716,13 +783,13 @@ tab2_pair <- function(
   out <- tab2_data(.data, weights, drop = .drop)
   test <- if (.chi2) xtab_chi2(out) else NULL
   test_missing <- .missing &&
-    ((!is.null(test) && !is.na(test$statistic)) || .fisher) &&
+    ((!is.null(test) && !is.na(test$statistic)) || .exact) &&
     any(vapply(
       .data,
       function(x) !is.list(x) && any(stata_missing(x)),
       logical(1)
     ))
-  exact <- if (.fisher) xtab_fisher(out, test_missing) else NULL
+  exact <- if (.exact) xtab_fisher(out, test_missing) else NULL
   if (test_missing) {
     note <- paste(
       "Missing categories are included in this test.",
@@ -758,7 +825,7 @@ tab2_pair <- function(
   }
   if (!is.null(exact)) {
     attr(exact, "text") <- NULL
-    attr(out, "fisher") <- exact
+    attr(out, "exact") <- exact
   }
   out
 }
@@ -818,6 +885,7 @@ fre <- function(
   .data <- tab_rename_reserved(.data, "fre()")
   group_vars <- names(.data)[match(group_vars, old_names)]
   check_bool(.missing)
+  tab_inform_no_variables(.data, group_vars)
 
   error_call <- rlang::current_env()
   # Tabulate
@@ -895,6 +963,7 @@ fre1 <- function(
   .data <- tab_rename_reserved(.data, "fre1()", group_vars)
   group_vars <- names(.data)[match(group_vars, old_names)]
   check_bool(.missing)
+  tab_inform_no_variables(.data, group_vars)
 
   error_call <- rlang::current_env()
   out <- lapply(.data[setdiff(names(.data), group_vars)], function(value) {

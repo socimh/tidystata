@@ -3,7 +3,7 @@
 #' @description
 #' `stata_merge()` joins `using` onto `.data` like Stata's `merge`. It checks
 #' the stated key relationship first, keeps master, using and matched rows by
-#' default, reports how many rows fell into each group, and records the result
+#' default, reports how many rows it kept in each group, and records the result
 #' in a `.merge` column (Stata's `_merge`).
 #'
 #' @param .data The master table: a data frame, tibble, or data.table.
@@ -23,7 +23,9 @@
 #'   `stata_merge()` errors, like Stata's `assert()` option.
 #' @param generate Name of the result column, `".merge"` by default. Use `NULL`
 #'   to omit it (Stata's `nogenerate`).
-#' @param report If `TRUE` (default), print the match report as a message.
+#' @param report If `TRUE` (default), print the match report as a message. As
+#'   in Stata, groups excluded by `keep` are reported as 0. If an `assert`
+#'   check fails, the report counts every group.
 #'
 #' @returns An ungrouped merged table in the data.frame, tibble, or data.table
 #'   container of `.data`. Retained rows from `.data` come first in their
@@ -108,8 +110,13 @@ stata_merge <- function(
   merged <- merge_join(master, other, by, relationship)
   status <- merged$status
   if (report) {
+    counts <- merged$counts
+    # As in Stata, count the kept rows; a failed assertion shows every group.
+    if (is.null(assert) || merge_assert_holds(counts, assert)) {
+      counts[setdiff(merge_group_names, keep)] <- 0L
+    }
     # The report is a fixed-width table, so keep its spacing as written.
-    rlang::inform(merge_report(merged$counts, generate))
+    rlang::inform(merge_report(counts, generate))
   }
   if (!is.null(assert)) {
     merge_check_assert(status, merged$counts, assert)
@@ -250,17 +257,20 @@ merge_join <- function(master, other, by, relationship) {
   )
 }
 
+merge_assert_holds <- function(counts, assert) {
+  all(counts[setdiff(merge_group_names, assert)] == 0L)
+}
+
 merge_check_assert <- function(
   status,
   counts,
   assert,
   call = rlang::caller_env()
 ) {
-  groups <- merge_group_names
-  if (all(counts[setdiff(groups, assert)] == 0L)) {
+  if (merge_assert_holds(counts, assert)) {
     return(invisible())
   }
-  found <- setdiff(groups[unique(status)], assert)
+  found <- setdiff(merge_group_names[unique(status)], assert)
   found <- paste0(
     counts[found],
     " ",

@@ -17,7 +17,13 @@ summ_keep_measured <- function(.data, .data_num, group_vars) {
   out
 }
 
+# Types that need no marker, unit or conversion in the output.
+summ_plain_types <- c("dbl", "int", "lgl")
+
 is_summable_chr <- function(chr) {
+  if (all(chr %in% summ_plain_types)) {
+    return(rep(TRUE, length(chr)))
+  }
   grepl(
     "^(lgl|int|dbl|int64|units|drtn|time|date|dttm|fct|ord)(\\+lbl)?( \\[.*\\])?$",
     chr,
@@ -54,7 +60,8 @@ summ_metadata <- function(data, keep_all) {
     defer_mask <- is.null(attributes(var)) &&
       typeof(var) %in% c("double", "integer", "logical") &&
       length(var) > 0L &&
-      !is.na(var[[1L]])
+      (!is.na(var[[1L]]) ||
+        !all(is.na(var[seq_len(min(16L, length(var)))])))
     list(
       type = type,
       unit = if (retained) var_unit(var) else NA_character_,
@@ -69,7 +76,15 @@ summ_check_metadata <- function(
   keep_all,
   call = rlang::caller_env()
 ) {
+  # Plain columns with a known observation have nothing to report.
   types <- vapply(metadata, `[[`, character(1), "type")
+  if (
+    length(types) &&
+      all(types %in% summ_plain_types) &&
+      all(vapply(metadata, function(info) is.null(info$missing), logical(1)))
+  ) {
+    return(metadata)
+  }
   summable <- vapply(metadata, `[[`, logical(1), "summable")
   summ_note_vars(
     names(metadata)[!summable],
@@ -122,6 +137,27 @@ summ_check_metadata <- function(
   if (keep_all) metadata else metadata[summable]
 }
 
+summ_statistics <- c(
+  "type",
+  "n",
+  "unique",
+  "miss_n",
+  "valid_pct",
+  "min",
+  "q1",
+  "median",
+  "mean",
+  "mad",
+  "sd",
+  "q3",
+  "max",
+  "iqr",
+  "skew",
+  "kurtosis",
+  "se",
+  "sum"
+)
+
 summ_stat_names <- function(stat, call = rlang::caller_env()) {
   if (length(stat) == 0L) {
     return(stats::setNames(character(), character()))
@@ -132,28 +168,13 @@ summ_stat_names <- function(stat, call = rlang::caller_env()) {
       call = call
     )
   }
+  # Distinct standard names need no alias or percentile lookup.
+  if (all(stat %in% summ_statistics) && !anyDuplicated(stat)) {
+    stat <- as.vector(stat)
+    return(stats::setNames(stat, stat))
+  }
   aliases <- c(missing = "miss_n", p25 = "q1", p50 = "median", p75 = "q3")
-  supported <- c(
-    "type",
-    "n",
-    "unique",
-    "miss_n",
-    "valid_pct",
-    "min",
-    "q1",
-    "median",
-    "mean",
-    "mad",
-    "sd",
-    "q3",
-    "max",
-    "iqr",
-    "skew",
-    "kurtosis",
-    "se",
-    "sum",
-    names(aliases)
-  )
+  supported <- c(summ_statistics, names(aliases))
   percentiles <- grepl("^p[0-9]+([.][0-9]+)?$", stat)
   percentile_values <- suppressWarnings(as.numeric(sub("^p", "", stat)))
   percentiles <- percentiles &
@@ -199,30 +220,10 @@ summ_requested_stats <- function(stat, detail, calendar = FALSE) {
       "sum"
     )
     if (calendar) {
-      # Retain the established calendar detail column order.
-      requested <- c(
-        "n",
-        "unique",
-        "miss_n",
-        "valid_pct",
-        "min",
-        "q1",
-        "median",
-        "q3",
-        "mean",
-        "sd",
-        "mad",
-        "max",
-        "iqr",
-        "se"
-      )
+      requested <- setdiff(requested, calendar_unsupported)
     }
   } else {
-    requested <- if (calendar) {
-      c("n", "unique", "mean", "sd", "min", "max")
-    } else {
-      c("n", "unique", "min", "mean", "sd", "max")
-    }
+    requested <- c("n", "unique", "min", "mean", "sd", "max")
   }
   unique(c("type", requested))
 }
@@ -336,9 +337,9 @@ summ_probabilities <- function(requested) {
   probabilities
 }
 
-# Share of observed values in each group, NA for empty groups.
+# Percentage of observed values in each group, NA for empty groups.
 summ_valid_pct <- function(n_val, sizes) {
-  result <- n_val / sizes
+  result <- n_val / sizes * 100
   result[sizes == 0L] <- NA_real_
   result
 }
@@ -515,30 +516,33 @@ summ_data <- function(
       units(stats[[statistic]]) <- summ_spread_units(stats[[statistic]], date)
     }
   }
-  out <- tibble::tibble(name = rep(summ_vars, group_count))
-  if (!is.null(keys)) {
-    out <- dplyr::bind_cols(
-      vctrs::vec_slice(keys, rep(seq_len(group_count), each = variable_count)),
-      out
-    )
-  }
-  out <- dplyr::bind_cols(out, stats)
   if (length(.stat)) {
+    # Requested names can be aliases, such as p50 for the median.
     mapped <- summ_stat_names(.stat)
-    out <- dplyr::select(
-      out,
-      tidyselect::all_of(group_vars),
-      "name",
-      "type",
-      tidyselect::all_of(mapped)
-    )
+    mapped <- c(type = "type", mapped[mapped != "type"])
+    stats <- stats::setNames(as.list(stats)[mapped], names(mapped))
   }
+  variable <- list(variable = rep(summ_vars, group_count))
+  if (is.null(keys)) {
+    return(tibble::new_tibble(c(variable, as.list(stats))))
+  }
+  # Grouping names that clash with these columns were changed on entry. The
+  # keys also carry the class and any attributes of the input table.
+  keys <- vctrs::vec_slice(
+    keys,
+    rep(seq_len(group_count), each = variable_count)
+  )
+  shape <- attributes(keys)
+  out <- c(as.list(keys), variable, as.list(stats))
+  shape$names <- names(out)
+  shape$row.names <- .set_row_names(group_count * variable_count)
+  attributes(out) <- shape
   out
 }
 
 summ_integer_groups <- function(data, group_vars, metadata, stat, weights) {
   vars <- names(metadata)
-  columns <- data[vars]
+  columns <- unclass(data)[vars]
   if (
     length(attributes(data)) > 3L ||
       !all(vapply(
@@ -592,7 +596,7 @@ summ_integer_groups <- function(data, group_vars, metadata, stat, weights) {
   } else {
     stats::setNames(list(rep(ids, each = length(vars))), group_vars)
   }
-  out$name <- rep(vars, length(ids))
+  out$variable <- rep(vars, length(ids))
   types <- vapply(metadata, `[[`, character(1), "type", USE.NAMES = FALSE)
   out$type <- rep(types, length(ids))
   fields <- c("n", "mean", "sd", "unique", "min", "max")
@@ -611,14 +615,16 @@ summ_list <- function(
   metadata,
   call = rlang::caller_env()
 ) {
-  type <- rlang::arg_match(type)
+  if (!is_known_choice(type, c("list", "table"))) {
+    type <- rlang::arg_match(type)
+  }
 
   if (
     (length(group_vars) == 1L ||
       (length(group_vars) > 1L &&
         nrow(.data) >= 10000L &&
         is.null(weights) &&
-        "sd" %in% .stat)) &&
+        ("sd" %in% .stat || identical(.stat, "mean")))) &&
       (is.null(weights) || identical(.stat, "mean")) &&
       is.null(names(.stat)) &&
       ((!length(.stat) && !.detail) ||
@@ -672,15 +678,15 @@ summ_list <- function(
   if (
     !is.null(numeric) &&
       nrow(numeric) > 0 &&
-      !all(numeric$type %in% c("dbl", "int", "lgl"))
+      !all(numeric$type %in% summ_plain_types)
   ) {
     numeric <- numeric |>
       dplyr::mutate(
-        name = dplyr::case_when(
-          !is_summable_chr(type) ~ paste0("***", name),
-          type %in% c("fct", "ord") ~ paste0("**", name),
-          grepl("lbl$", type) ~ paste0("*", name),
-          TRUE ~ name
+        variable = dplyr::case_when(
+          !is_summable_chr(type) ~ paste0("***", variable),
+          type %in% c("fct", "ord") ~ paste0("**", variable),
+          grepl("lbl$", type) ~ paste0("*", variable),
+          TRUE ~ variable
         ) |>
           as.character()
       )
@@ -742,7 +748,7 @@ summ_list <- function(
       text_stats <- unique(unlist(lapply(out, function(data) {
         names(data)[vapply(data, is.character, logical(1))]
       })))
-      text_stats <- setdiff(text_stats, c(group_vars, "name", "type"))
+      text_stats <- setdiff(text_stats, c(group_vars, "variable", "type"))
       out <- lapply(out, function(data) {
         for (stat in intersect(text_stats, names(data))) {
           data[[stat]] <- summ_table_text(data[[stat]])
@@ -782,5 +788,5 @@ summ_table_text <- function(x) {
   if (is.double(x)) {
     x <- signif(x, 7)
   }
-  as.character(x)
+  number_display(x, as.character(x))
 }

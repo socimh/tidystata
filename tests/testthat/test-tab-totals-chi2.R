@@ -40,7 +40,7 @@ test_that("tab2(.chi2 = TRUE) matches chisq.test() and Stata's signed V", {
     "Pearson chi2\\(4\\) = .*Cramer's V"
   )
   test <- attr(out, "chi2")
-  expect_named(test, c("statistic", "df", "p_value", "cramers_v", "n"))
+  expect_named(test, c("statistic", "df", "p", "cramers_v", "n"))
   # Missing categories shown in the table are tested, as with useNA.
   reference <- suppressWarnings(chisq.test(
     table(data$a, data$b, useNA = "ifany"),
@@ -48,7 +48,7 @@ test_that("tab2(.chi2 = TRUE) matches chisq.test() and Stata's signed V", {
   ))
   expect_equal(test$statistic, unname(reference$statistic))
   expect_identical(test$df, 4L)
-  expect_equal(test$p_value, reference$p.value)
+  expect_equal(test$p, reference$p.value)
   expect_equal(test$cramers_v, sqrt(test$statistic / (8 * 2)))
   expect_identical(test$n, 8L)
   # The table itself is unchanged.
