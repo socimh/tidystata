@@ -59,7 +59,7 @@ test_that("compact summaries keep warnings, variable order and key order", {
     .by = g,
     .stat = c("n", "mean", "sd")
   )
-  expect_identical(actual$name, rep(c("b", "a"), 3))
+  expect_identical(actual$variable, rep(c("b", "a"), 3))
   expect_identical(actual$g, rep(c(1L, 2L, NA), each = 2))
   expect_identical(actual$n, c(2L, 2L, 1L, 0L, 1L, 1L))
   d$a <- NA_real_
@@ -197,7 +197,7 @@ test_that("ungrouped summaries match the same rows summarised as one group", {
   for (stat in list(character(), c("sd", "n", "p50", "missing"), "type")) {
     plain <- summ(d, b, a, f, .stat = stat)
     grouped <- summ(d, b, a, f, .by = k, .stat = stat)
-    expect_identical(plain$name, c("b", "a", "f"))
+    expect_identical(plain$variable, c("b", "a", "f"))
     expect_identical(as.list(plain), as.list(grouped)[names(grouped) != "k"])
     expect_s3_class(plain, "tbl_df", exact = FALSE)
     expect_lt(.row_names_info(plain), 0L)
@@ -205,7 +205,7 @@ test_that("ungrouped summaries match the same rows summarised as one group", {
   }
   expect_identical(
     names(summ(d, b, a, .stat = c("sd", "n", "p50", "missing"))),
-    c("name", "type", "sd", "n", "p50", "missing")
+    c("variable", "type", "sd", "n", "p50", "missing")
   )
   expect_identical(
     class(summ(as.data.frame(d), b, a, .by = k)),
@@ -260,7 +260,7 @@ test_that("text groups are ordered as arrange() orders them", {
     out <- summ(d, y, x, .by = k, .stat = stat)
     unsorted <- summ(d, y, x, .by = k, .stat = stat, .sort = FALSE)
     expect_identical(out, dplyr::arrange(unsorted, k))
-    expect_identical(out$name, rep(c("y", "x"), nrow(out) / 2))
+    expect_identical(out$variable, rep(c("y", "x"), nrow(out) / 2))
   }
   expect_identical(out$k[c(1, nrow(out))], c("", NA))
 })

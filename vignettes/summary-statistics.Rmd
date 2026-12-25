@@ -71,7 +71,7 @@ denominator, and undefined statistics are `NA`, for example an SD based on
 one observation. Use `.detail = TRUE` to explore the full supported set;
 `.stat` takes precedence when you supply it.
 
-For completeness, ask for counts and the observed proportion together:
+For completeness, ask for counts and the observed percentage together:
 
 ```{r completeness}
 survey |>
@@ -79,7 +79,7 @@ survey |>
 ```
 
 `miss_n` (also called `missing`) counts missing measurements. `valid_pct`
-is a **0-1 proportion**, unlike the 0-100 percentages from `tab()`.
+is the percentage of rows with a measurement, from 0 to 100.
 
 ## Calculate first, then summarise
 
@@ -103,7 +103,7 @@ scored |>
 ```
 
 The centre comparison now uses one score per participant. An explicit `.name =
-TRUE` retains a `name` column even when summarising a single variable.
+TRUE` retains the `variable` column even when summarising a single variable.
 
 ## Make grouping choices explicit
 

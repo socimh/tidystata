@@ -7,11 +7,11 @@ missing_data <- tibble::tibble(
 
 test_that("misstable() counts missing values by variable", {
   out <- misstable(missing_data)
-  expect_named(out, c("variable", "miss_n", "miss_pct", "valid_n"))
+  expect_named(out, c("variable", "miss_n", "miss_pct", "n"))
   expect_identical(out$variable, c("x", "y"))
   expect_identical(out$miss_n, c(2L, 2L))
   expect_equal(out$miss_pct, c(40, 40))
-  expect_identical(out$valid_n, c(3L, 3L))
+  expect_identical(out$n, c(3L, 3L))
 
   all <- misstable(missing_data, .all = TRUE)
   expect_identical(all$variable, c("g", "x", "y", "z"))
@@ -27,7 +27,7 @@ test_that("misstable() counts missing values by variable", {
 
 test_that("misstable() counts by group", {
   out <- misstable(missing_data, x, y, .by = g)
-  expect_named(out, c("g", "variable", "miss_n", "miss_pct", "valid_n"))
+  expect_named(out, c("g", "variable", "miss_n", "miss_pct", "n"))
   expect_identical(out$g, c("a", "a", "b", "b"))
   expect_identical(out$miss_n, c(1L, 2L, 1L, 0L))
   expect_equal(out$miss_pct, c(100 / 3, 200 / 3, 50, 0))
@@ -107,7 +107,7 @@ test_that("misstable() counts SPSS user-missing codes and ranges", {
   )
   out <- misstable(data, coded, ranged)
   expect_identical(out$miss_n, c(2L, 2L))
-  expect_identical(out$valid_n, c(2L, 2L))
+  expect_identical(out$n, c(2L, 2L))
 
   grouped <- misstable(data, coded, ranged, .by = g)
   expect_identical(grouped$miss_n, c(1L, 1L, 1L, 1L))
@@ -121,9 +121,10 @@ test_that("misstable() rejects grouping names that collide with result columns",
   data <- tibble::tibble(variable = c("a", "a"), n = c("a", "a"), x = c(1, NA))
   expect_error(misstable(data, x, .by = variable), "rename it first")
   expect_error(misstable(data, x, .by = n, .patterns = TRUE), "rename it first")
+  expect_error(misstable(data, x, .by = n), "rename it first")
   expect_named(
-    misstable(data, x, .by = n),
-    c("n", "variable", "miss_n", "miss_pct", "valid_n")
+    misstable(dplyr::rename(data, valid_n = n), x, .by = valid_n),
+    c("valid_n", "variable", "miss_n", "miss_pct", "n")
   )
 })
 
@@ -141,7 +142,7 @@ test_that("misstable() aligns list-backed matrix missingness with rows", {
   summary <- misstable(data, matrix_column, x, .all = TRUE)
   expect_identical(summary$variable, c("matrix_column", "x"))
   expect_identical(summary$miss_n, c(sum(expected_missing), 1L))
-  expect_identical(summary$valid_n, c(2L, 1L))
+  expect_identical(summary$n, c(2L, 1L))
   expect_equal(summary$miss_pct, c(0, 50))
   patterns <- misstable(data, matrix_column, x, .patterns = TRUE, .all = TRUE)
   expect_identical(
@@ -192,7 +193,7 @@ test_that("misstable() keeps ordinary-list and structured-column missingness dis
   summary <- misstable(data, .all = TRUE)
   expect_identical(summary$variable, names(data))
   expect_identical(summary$miss_n, c(1L, 1L, 1L))
-  expect_identical(summary$valid_n, c(1L, 1L, 1L))
+  expect_identical(summary$n, c(1L, 1L, 1L))
   patterns <- misstable(data, .patterns = TRUE, .all = TRUE)
   expect_identical(patterns$ordinary, c(1L, 0L))
   expect_identical(patterns$numeric_matrix, c(1L, 0L))

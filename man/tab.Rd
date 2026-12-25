@@ -172,7 +172,7 @@ table total, on a 0–100 scale.}
 zero margins, each table must be 2 by 2. Use unweighted data or whole
 frequency weights. As for \code{.chi2}, visible missing categories count.
 Stata also supports exact tests of larger tables.
-The \code{"exact"} attribute contains \code{p_value}, the conditional \code{odds_ratio}
+The \code{"exact"} attribute contains \code{p}, the conditional \code{odds_ratio}
 and 95\% limits \code{conf_low} and \code{conf_high}. Flextables use a footer.}
 }
 \value{
@@ -198,7 +198,7 @@ three or more variables, \code{tab()} counts their joint combinations, while
 
 Results are ungrouped and retain the input table class where supported.
 For non-flextable output, chi-square results are stored in the \code{"chi2"}
-attribute, with \code{statistic}, \code{df}, \code{p_value}, \code{cramers_v}, and \code{n}.
+attribute, with \code{statistic}, \code{df}, \code{p}, \code{cramers_v}, and \code{n}.
 Flextables display these results in a footer instead.
 }
 \description{

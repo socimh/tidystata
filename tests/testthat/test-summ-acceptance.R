@@ -5,7 +5,7 @@ for (function_name in c("summ", "tabstat")) {
     api <- summary_legacy_layout(
       getExportedValue("tidystata", function_name)
     )
-    for (key in c("name", "value", "type", "n", "mean", "p50")) {
+    for (key in c("variable", "value", "type", "n", "mean", "p50")) {
       local({
         group_key <- key
         test_that(
@@ -27,7 +27,7 @@ for (function_name in c("summ", "tabstat")) {
             expect_equal(out$n, c(2, 1))
             expect_equal(out$mean, c(2, 8))
             expect_equal(out$p50, c(2, 8))
-            expect_equal(out$name, c("x", "x"))
+            expect_equal(out$variable, c("x", "x"))
             expect_identical(df, before)
           }
         )
@@ -41,21 +41,21 @@ for (function_name in c("summ", "tabstat")) {
       ),
       {
         df <- tibble::tibble(
-          name = c("a", "a", "b"),
-          .name = c("A", "A", "B"),
-          ..name = 1:3,
+          variable = c("a", "a", "b"),
+          .variable = c("A", "A", "B"),
+          ..variable = 1:3,
           x = c(1, 3, 8)
         )
         out <- suppressMessages(api(
           df,
           x,
-          .by = c(name, .name),
+          .by = c(variable, .variable),
           .stat = "mean"
         ))
-        expect_equal(out$...name, c("a", "b"))
-        expect_equal(out$.name, c("A", "B"))
+        expect_equal(out$...variable, c("a", "b"))
+        expect_equal(out$.variable, c("A", "B"))
         expect_equal(out$mean, c(2, 8))
-        expect_equal(out$name, c("x", "x"))
+        expect_equal(out$variable, c("x", "x"))
       }
     )
 
@@ -121,7 +121,7 @@ for (function_name in c("summ", "tabstat")) {
           .name = FALSE,
           .stat = "mean"
         )
-        expect_named(out, c("g", "name", "type", "mean"))
+        expect_named(out, c("g", "variable", "type", "mean"))
       }
     )
 
@@ -170,7 +170,7 @@ for (function_name in c("summ", "tabstat")) {
       {
         df <- tibble::tibble(.data = c(1, 3, 8), .env = c(2, 4, 6))
         out <- api(df, .stat = c("n", "mean"))
-        expect_equal(out$name, c(".data", ".env"))
+        expect_equal(out$variable, c(".data", ".env"))
         expect_equal(out$mean, c(4, 4))
         expect_equal(out$n, c(3, 3))
       }
@@ -184,7 +184,7 @@ for (function_name in c("summ", "tabstat")) {
         expect_equal(out$n, 3)
         expect_equal(out$mean, 4)
         expect_equal(out$sum, 12)
-        expect_equal(out$name, "x")
+        expect_equal(out$variable, "x")
       }
     )
 
@@ -249,7 +249,7 @@ for (function_name in c("summ", "tabstat")) {
         table <- api(df, .type = "table", .stat = c("n", "mean"))
         expect_type(table$n, "integer")
         expect_type(table$mean, "character")
-        expect_equal(table$name, c("x", "d", "t"))
+        expect_equal(table$variable, c("x", "d", "t"))
       }
     )
   })
@@ -275,7 +275,7 @@ for (function_name in c("summ", "tabstat")) {
           ),
           "non-numeric"
         )
-        expect_equal(out$name, "***x")
+        expect_equal(out$variable, "***x")
         expect_equal(out$n, 3)
         expect_equal(out$unique, 2)
         expect_equal(out$missing, 1)
@@ -310,7 +310,7 @@ for (function_name in c("summ", "tabstat")) {
           out <- api(df, .keep_all = TRUE, .stat = "mean"),
           "non-numeric"
         )
-        expect_equal(out$name, c("x", "***text"))
+        expect_equal(out$variable, c("x", "***text"))
         expect_equal(out$mean, c(3, NA_real_))
       }
     )

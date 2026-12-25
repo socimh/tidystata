@@ -58,7 +58,8 @@
 #' * Logical variables: counts and percentages of observed rows (`true_n`,
 #'   `false_n`, `true_pct`, `false_pct`).
 #' * Dates and datetimes: separate ranges (`date_min`, `date_max`,
-#'   `datetime_min`, `datetime_max`). Datetimes display in UTC.
+#'   `datetime_min`, `datetime_max`). Datetimes display in the
+#'   time zone of the data, or in UTC when the variables use different zones.
 #'
 #' Other types show only the standard columns.
 #'

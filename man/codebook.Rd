@@ -71,7 +71,8 @@ longest observed length (\code{min_length}, \code{max_length}).
 \item Logical variables: counts and percentages of observed rows (\code{true_n},
 \code{false_n}, \code{true_pct}, \code{false_pct}).
 \item Dates and datetimes: separate ranges (\code{date_min}, \code{date_max},
-\code{datetime_min}, \code{datetime_max}). Datetimes display in UTC.
+\code{datetime_min}, \code{datetime_max}). Datetimes display in the
+time zone of the data, or in UTC when the variables use different zones.
 }
 
 Other types show only the standard columns.

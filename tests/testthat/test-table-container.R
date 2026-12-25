@@ -18,9 +18,9 @@ container_class <- function(name) {
 
 test_that("vector summaries retain the caller expression after normalization", {
   observations <- c(1, 3, 5)
-  expect_identical(summ(observations, .name = TRUE)$name, "observations")
+  expect_identical(summ(observations, .name = TRUE)$variable, "observations")
   expect_identical(
-    summ(observations, .type = "table", .name = TRUE)$name,
+    summ(observations, .type = "table", .name = TRUE)$variable,
     "observations"
   )
 })
@@ -178,24 +178,24 @@ test_that("ds tibble output overrides containers and keeps selected names", {
   for (input in container_inputs()) {
     wrapped <- preview(input, n = 1)
     out <- ds(wrapped, renamed = x, g, .type = "tibble")
-    expect_identical(out, tibble::tibble(name = c("renamed", "g")))
+    expect_identical(out, tibble::tibble(variable = c("renamed", "g")))
     empty <- ds(wrapped, tidyselect::starts_with("absent"), .type = "tibble")
-    expect_identical(empty, tibble::tibble(name = character()))
+    expect_identical(empty, tibble::tibble(variable = character()))
     expect_identical(unpreview(wrapped), input)
   }
   expect_identical(
     ds(c("x", "y"), renamed = y, .type = "tibble"),
-    tibble::tibble(name = "renamed")
+    tibble::tibble(variable = "renamed")
   )
   expect_identical(
     ds(character(), .type = "tibble"),
-    tibble::tibble(name = character())
+    tibble::tibble(variable = character())
   )
 })
 
 test_that("summary tibble output combines families and overrides previews", {
   expected <- tibble::tibble(
-    name = c("x", "day"),
+    variable = c("x", "day"),
     type = c("dbl", "date [days]"),
     n = c(3L, 3L),
     sd = c(2, 1)
@@ -231,7 +231,7 @@ test_that("summary tibble output retains groups, vector names and empty schemas"
       .stat = c("n", "mean"),
       .name = TRUE
     )
-    expect_identical(vector$name, "observations")
+    expect_identical(vector$variable, "observations")
     expect_identical(vector$n, 2L)
     expect_equal(vector$mean, 2)
     expect_identical(class(vector), c("tbl_df", "tbl", "data.frame"))
@@ -249,4 +249,37 @@ test_that("summary tibble output retains groups, vector names and empty schemas"
     expect_error(fn(input, x, .type = "tib"), "[.]type")
   }
   expect_error(ds(input, .type = "tib"), "[.]type")
+})
+
+test_that("missingness, correlation and duplicate tables keep the input class", {
+  base <- data.frame(
+    g = c(1L, 1L, 2L, 2L),
+    x = c(1, NA, 3, 5),
+    y = c(2, 4, 3, 1)
+  )
+  inputs <- list(base, tibble::as_tibble(base))
+  if (requireNamespace("data.table", quietly = TRUE)) {
+    inputs <- c(inputs, list(data.table::as.data.table(base)))
+  }
+  calls <- list(
+    function(d) misstable(d),
+    function(d) misstable(d, x, .by = g, .all = TRUE),
+    function(d) misstable(d, .patterns = TRUE),
+    function(d) misstable(d[0, ], .all = TRUE),
+    function(d) corr(d, x, y),
+    function(d) corr(d, x, y, .wide = TRUE),
+    function(d) pwcorr(d, x, y, g),
+    function(d) pwcorr(d[0, ], x, y, .by = g),
+    function(d) spearman(d, y, g),
+    function(d) spearman(d, y, g, .wide = TRUE),
+    function(d) duplicates_report(d, g)
+  )
+  for (call in calls) {
+    expected <- suppressWarnings(tibble::as_tibble(call(inputs[[2]])))
+    for (input in inputs) {
+      out <- suppressWarnings(call(input))
+      expect_identical(class(out), class(input))
+      expect_identical(tibble::as_tibble(out), expected)
+    }
+  }
 })

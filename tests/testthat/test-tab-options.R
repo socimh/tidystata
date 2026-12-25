@@ -44,7 +44,7 @@ test_that("Fisher and Pearson use observed counts before percentages", {
   expect_true(is.na(z[[2]][3]))
   expect_equal(attr(z, "chi2")$statistic, 2)
   exact <- attr(z, "exact")
-  expect_equal(exact$p_value, 34 / 70)
+  expect_equal(exact$p, 34 / 70)
   ref <- stats::fisher.test(matrix(c(3, 1, 1, 3), 2))
   expect_equal(exact$odds_ratio, unname(ref$estimate))
   expect_equal(c(exact$conf_low, exact$conf_high), as.numeric(ref$conf.int))
@@ -80,7 +80,7 @@ test_that("Fisher can include missing responses in a two by two table", {
     out <- fre2(d, x, y, .exact = TRUE),
     "Missing categories are included"
   )
-  expect_equal(attr(out, "exact")$p_value, 1)
+  expect_equal(attr(out, "exact")$p, 1)
 })
 
 test_that("zero-count expansion does not invent blank missing categories", {

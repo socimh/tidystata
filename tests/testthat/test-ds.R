@@ -112,8 +112,8 @@ test_that("ds(.type = \"table\"): basic functionality", {
   df <- tibble::tibble(x = 1:5, y = 6:10, z = 11:15)
   result <- ds(df, .type = "table")
   expect_s3_class(result, "tbl_df")
-  expect_equal(names(result), "name")
-  expect_equal(result$name, c("x", "y", "z"))
+  expect_equal(names(result), "variable")
+  expect_equal(result$variable, c("x", "y", "z"))
 })
 
 test_that("ds(.type = \"table\"): empty data frame", {
@@ -126,7 +126,7 @@ test_that("ds(.type = \"table\"): with selection", {
   df <- tibble::tibble(temp_1 = 1:5, temp_2 = 6:10, pressure = 11:15)
   result <- ds(df, dplyr::starts_with("temp"), .type = "table")
   expect_equal(nrow(result), 2)
-  expect_equal(result$name, c("temp_1", "temp_2"))
+  expect_equal(result$variable, c("temp_1", "temp_2"))
 })
 
 test_that("ds(.type = \"table\"): returns tibble with one column", {
@@ -144,8 +144,8 @@ test_that("variables: basic functionality", {
   df <- tibble::tibble(x = 1:5, y = 6:10, z = 11:15)
   result <- variables(df)
   expect_s3_class(result, "tbl_df")
-  expect_true("name" %in% names(result))
-  expect_equal(result$name, c("x", "y", "z"))
+  expect_true("variable" %in% names(result))
+  expect_equal(result$variable, c("x", "y", "z"))
 })
 
 test_that("variables: with labels from haven data", {
@@ -156,7 +156,7 @@ test_that("variables: with labels from haven data", {
   )
   result <- variables(df)
   expect_s3_class(result, "tbl_df")
-  expect_true("name" %in% names(result))
+  expect_true("variable" %in% names(result))
 })
 
 test_that("variables: with selection", {
@@ -168,7 +168,7 @@ test_that("variables: with selection", {
   )
   result <- variables(df, dplyr::starts_with("temp"))
   expect_equal(nrow(result), 2)
-  expect_equal(result$name, c("temp_1", "temp_2"))
+  expect_equal(result$variable, c("temp_1", "temp_2"))
 })
 
 test_that("variables: empty selection returns empty tibble", {
@@ -180,7 +180,7 @@ test_that("variables: empty selection returns empty tibble", {
 test_that("variables: preserves column order", {
   df <- tibble::tibble(z = 1:5, a = 6:10, m = 11:15)
   result <- variables(df)
-  expect_equal(result$name, c("z", "a", "m"))
+  expect_equal(result$variable, c("z", "a", "m"))
 })
 
 # ============================================================================
@@ -196,7 +196,7 @@ test_that("variables_search: basic name search", {
   )
   result <- variables_search(df, "temp")
   expect_equal(nrow(result), 2)
-  expect_true(all(grepl("temp", result$name, ignore.case = TRUE)))
+  expect_true(all(grepl("temp", result$variable, ignore.case = TRUE)))
 })
 
 test_that("variables_search: case insensitive by default", {
@@ -228,9 +228,9 @@ test_that("variables_search: single character with ?", {
     y1 = 16:20
   )
   result <- variables_search(df, "x?")
-  expect_setequal(result$name, c("x1", "x2", "x10"))
+  expect_setequal(result$variable, c("x1", "x2", "x10"))
   anchored <- variables_search(df, "^x?$")
-  expect_setequal(anchored$name, c("x1", "x2"))
+  expect_setequal(anchored$variable, c("x1", "x2"))
 })
 
 test_that("variables_search: numeric range", {
@@ -242,9 +242,9 @@ test_that("variables_search: numeric range", {
     other = 21:25
   )
   result <- variables_search(df, "item_[1-3]")
-  expect_setequal(result$name, c("item_1", "item_2", "item_3", "item_10"))
+  expect_setequal(result$variable, c("item_1", "item_2", "item_3", "item_10"))
   anchored <- variables_search(df, "^item_[1-3]$")
-  expect_setequal(anchored$name, c("item_1", "item_2", "item_3"))
+  expect_setequal(anchored$variable, c("item_1", "item_2", "item_3"))
 })
 
 test_that("variables_search: no matches returns empty tibble", {

@@ -33,12 +33,11 @@ invisible(loadNamespace("haven"))
 
 ## Installation
 
-The examples below use **0.5.0, currently in development**. The stable
-[CRAN release](https://CRAN.R-project.org/package=tidystata) is 0.4.3.
-Earlier versions can interpret new arguments such as `.missing` and `.min_n`
+The examples below need tidystata **0.5.0** or later. Check your version with
+`packageVersion("tidystata")`. Earlier versions can interpret new arguments such as `.missing` and `.min_n`
 as data columns, which can change the results without a warning.
 
-**Stable release on CRAN**
+**Release on [CRAN](https://CRAN.R-project.org/package=tidystata)**
 
 ```r
 install.packages("tidystata")
@@ -127,6 +126,12 @@ people who answered but selected none.
 integers. Zero weights exclude observations.
 
 ## Compatibility
+
+From version 0.5.0, code that uses tidystata should keep working after an
+update. Function names, arguments, default values and result columns stay as
+they are. If one has to be replaced, the old form keeps working with a warning
+for at least one release. Corrections to wrong results are listed in the
+[news](https://socimh.github.io/tidystata/news/).
 
 Selected operations follow Stata conventions. The default frequency tables
 retain missing responses, as in `tabulate, missing`. The `summ()` function

@@ -14,9 +14,10 @@
 #' @param .all If `TRUE`, include variables without missing values in either
 #'   mode. Defaults to `FALSE`, as in Stata.
 #'
-#' @returns An ungrouped tibble with any grouping keys and:
+#' @returns An ungrouped table in the input's table class, with any grouping
+#'   keys and:
 #' * By default, one row per checked variable and group, with `variable`,
-#'   `miss_n` (missing count), `miss_pct` (missing percentage), and `valid_n`
+#'   `miss_n` (missing count), `miss_pct` (missing percentage), and `n`
 #'   (observed count). No checked variables gives zero rows.
 #' * With `.patterns = TRUE`, one row per observed pattern and group, with a `1`
 #'   (observed) or `0` (missing) column per checked variable, plus `n`
@@ -76,6 +77,7 @@ misstable <- function(
   check_bool(.patterns)
   check_bool(.all)
   by <- rlang::enquo(.by)
+  template <- .data
   .data <- aggregation_working_data(
     .data,
     override_groups = !rlang::quo_is_null(by)
@@ -98,7 +100,7 @@ misstable <- function(
   reserved <- if (.patterns) {
     c("n", "percent")
   } else {
-    c("variable", "miss_n", "miss_pct", "valid_n")
+    c("variable", "miss_n", "miss_pct", "n")
   }
   clash <- group_vars[group_vars %in% reserved]
   if (length(clash)) {
@@ -136,7 +138,7 @@ misstable <- function(
     table <- tibble::new_tibble(stats::setNames(indicators, names(values)))
     table$n <- n[idx]
     table$percent <- table$n / nrow(.data) * 100
-    return(table)
+    return(table_restore(table, template))
   }
   compact_key <- !.patterns &&
     length(group_vars) == 1L &&
@@ -156,12 +158,8 @@ misstable <- function(
         values <- values[keep]
         counts <- counts[keep]
       }
-      return(missing_summary_table(
-        keys,
-        compact[[2L]],
-        names(values),
-        counts
-      ))
+      out <- missing_summary_table(keys, compact[[2L]], names(values), counts)
+      return(table_restore(out, template))
     }
   }
   # Ordinary lists follow is.na(); structured columns need one mask per row.
@@ -182,20 +180,22 @@ misstable <- function(
     compact <- missing_integer_groups(.data[[group_vars]], missing, FALSE)
     if (!is.null(compact)) {
       keys <- tibble::new_tibble(stats::setNames(compact[1L], group_vars))
-      return(missing_summary_table(
+      out <- missing_summary_table(
         keys,
         compact[[2L]],
         names(missing),
         compact[[3L]]
-      ))
+      )
+      return(table_restore(out, template))
     }
   }
   groups <- group_locations(.data, group_vars)
-  if (.patterns) {
+  out <- if (.patterns) {
     misstable_patterns(missing, groups, group_vars)
   } else {
     misstable_summary(missing, groups)
   }
+  table_restore(out, template)
 }
 
 # Resolve bare names or a single range such as `q1:q4` from the syntax alone.
@@ -250,7 +250,7 @@ missing_summary_table <- function(keys, group_sizes, variables, miss_n) {
     variable = rep(as.character(variables), length(group_sizes)),
     miss_n = miss_n,
     miss_pct = pct,
-    valid_n = sizes - miss_n
+    n = sizes - miss_n
   )
   # Grouping names that clash with these columns were rejected on entry.
   # The keys also carry any attributes of the input table.

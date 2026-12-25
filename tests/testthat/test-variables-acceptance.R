@@ -25,10 +25,10 @@ inspect_metadata_expect <- function(
       "data.frame"
     }
   )
-  expect_identical(result$name, expected_names)
+  expect_identical(result$variable, expected_names)
   expect_identical(
     names(result),
-    if (is.null(expected_labels)) "name" else c("name", "label")
+    if (is.null(expected_labels)) "variable" else c("variable", "label")
   )
   if (!is.null(expected_labels)) {
     expect_identical(result$label, expected_labels)
@@ -482,10 +482,10 @@ inspect_metadata_add(
     d <- inspect_metadata_select_data()
     x <- variables(d)
     dict <- tibble::tibble(
-      name = c("income", "outcome"),
+      variable = c("income", "outcome"),
       role = c("exposure", "outcome")
     )
-    out <- dplyr::left_join(dict, x, by = "name")
+    out <- dplyr::left_join(dict, x, by = "variable")
     expect_identical(out$label, c("Annual resources", "Response"))
     expect_identical(out$role, c("exposure", "outcome"))
   }
@@ -495,7 +495,7 @@ inspect_metadata_add(
   function() {
     d <- inspect_metadata_select_data()
     out <- variables(d, exposure = income, response = outcome)
-    expect_identical(out$name, c("exposure", "response"))
+    expect_identical(out$variable, c("exposure", "response"))
     expect_identical(out$label, c("Annual resources", "Response"))
   }
 )
@@ -577,7 +577,7 @@ inspect_search_expect <- function(d, query, expected, select = NULL) {
       "data.frame"
     }
   )
-  expect_identical(out$name, expected)
+  expect_identical(out$variable, expected)
   expect_identical(d, before)
   invisible(out)
 }
@@ -985,7 +985,7 @@ inspect_search_add(
     query <- "resources|response"
     chosen <- c("outcome", "income")
     out <- variables_search(d, query, tidyselect::all_of(chosen))
-    expect_identical(out$name, chosen)
+    expect_identical(out$variable, chosen)
     expect_identical(out$label, c("Response", "Annual resources"))
   }
 )
@@ -993,7 +993,7 @@ inspect_search_add(
   "search result names select downstream research columns",
   function() {
     d <- inspect_metadata_select_data()
-    found <- variables_search(d, "resources|response")$name
+    found <- variables_search(d, "resources|response")$variable
     out <- dplyr::select(d, tidyselect::all_of(found))
     expect_identical(names(out), c("income", "outcome"))
     expect_identical(out$income, d$income)

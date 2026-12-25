@@ -80,7 +80,7 @@ p-values separately within each group; not available with \code{.wide = TRUE}.}
 sample).}
 }
 \value{
-An ungrouped tibble with:
+An ungrouped table in the input's table class, with:
 \itemize{
 \item By default, one row per distinct variable pair and group, with grouping
 keys, \code{var1}, \code{var2}, \code{r} (Pearson correlation or Spearman's rho), and \code{n}

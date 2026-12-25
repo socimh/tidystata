@@ -39,7 +39,8 @@ without this option.}
 \value{
 \itemize{
 \item \code{isid()}: \code{.data}, unchanged and invisibly, after a confirmation message.
-\item \code{duplicates_report()}: a tibble with one row per number of copies:
+\item \code{duplicates_report()}: a table in the input's table class, with one row per
+number of copies:
 \code{copies}, \code{observations} (rows with that many copies) and \code{surplus} (rows
 beyond the first of each set).
 \item \code{duplicates_tag()}: \code{.data} with an integer column of the number of other

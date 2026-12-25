@@ -32,7 +32,23 @@ codebook_stats <- function(data, batch) {
     rows <- unname(lapply(data, profile_variable))
     stats <- vctrs::vec_rbind(!!!rows, .ptype = schema)
   }
+  if ("datetime" %in% types) {
+    zone <- detail_time_zone(data)
+    attr(stats$datetime_min, "tzone") <- zone
+    attr(stats$datetime_max, "tzone") <- zone
+  }
   stats[names(schema) %in% keep]
+}
+
+# One column has one time zone, so datetimes keep theirs only if they agree.
+detail_time_zone <- function(data) {
+  datetimes <- data[vapply(data, inherits, logical(1), what = "POSIXt")]
+  zones <- vapply(
+    datetimes,
+    function(x) c(attr(x, "tzone"), "")[[1L]],
+    character(1)
+  )
+  if (length(unique(zones)) == 1L) zones[[1L]] else "UTC"
 }
 
 detail_fields <- list(

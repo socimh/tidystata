@@ -973,7 +973,7 @@ inspect_names_case(
     )
     out <- input |> api(dplyr::starts_with("score"))
     check(out, c("score_a", "score_b"))
-    selected <- if (is.character(out)) out else out$name
+    selected <- if (is.character(out)) out else out$variable
     transformed <- dplyr::mutate(
       input,
       dplyr::across(dplyr::all_of(selected), ~ .x * 10)
@@ -1091,9 +1091,9 @@ for (function_name in c("ds", "ds_table")) {
       } else {
         expected_table <- switch(
           container,
-          tibble = tibble::tibble(name = expected),
-          frame = data.frame(name = expected),
-          table = data.table::data.table(name = expected)
+          tibble = tibble::tibble(variable = expected),
+          frame = data.frame(variable = expected),
+          table = data.table::data.table(variable = expected)
         )
         expect_identical(out, expected_table)
       }

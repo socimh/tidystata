@@ -33,8 +33,8 @@
 #' @param .missing Retain groups with missing keys. Defaults to `TRUE` for
 #'   both `summ()` and `tabstat()`. Use `FALSE` for Stata's `tabstat, by()` sample.
 #'   Numeric calculations always exclude missing measurements.
-#' @param .name If `TRUE`, always include the `name` column. By default, it is
-#'   omitted when exactly one variable is summarised.
+#' @param .name If `TRUE`, always include the `variable` column, which holds the
+#'   variable names. By default, it is omitted when exactly one variable is summarised.
 #' @param .type Output form. `"list"` (default) returns separate tables when
 #'   multiple variable families are present, or a single table for one family.
 #'   `"table"` combines all families into one table, retaining the input's table
@@ -55,7 +55,7 @@
 #'   each variable and group. See Details for the calculation differences.
 #'
 #' @returns An ungrouped table, or a list of tables, with one row per variable
-#'   and group. Each table contains grouping keys (if any), `name` (when
+#'   and group. Each table contains grouping keys (if any), `variable` (when
 #'   applicable), `type`, and the selected statistics.
 #'
 #' By default, `summ()` returns `n`, `unique`, `min`, `mean`, `sd`, and `max`;
@@ -79,8 +79,8 @@
 #' * `n`: Number of non-missing values.
 #' * `unique`: Number of distinct non-missing values.
 #' * `miss_n`: Number of missing values (alias: `missing`).
-#' * `valid_pct`: Proportion of rows with a non-missing value, between 0 and 1;
-#'   `n / (n + miss_n)` without weights. It is **not** multiplied by 100.
+#' * `valid_pct`: Percentage of rows with a non-missing value, from 0 to 100;
+#'   `100 * n / (n + miss_n)` without weights.
 #'
 #' **Location and totals**
 #'
@@ -364,10 +364,10 @@ summ <- function(
   }
   out <- if (is.data.frame(out)) finalize(out) else lapply(out, finalize)
 
-  # A single measured variable can omit its otherwise redundant name column.
-  if (!.name && is.data.frame(out) && "name" %in% names(out)) {
+  # A single measured variable can omit its otherwise redundant variable column.
+  if (!.name && is.data.frame(out) && "variable" %in% names(out)) {
     if (measured_count == 1L) {
-      out$name <- NULL
+      out$variable <- NULL
     }
   }
 
@@ -434,7 +434,7 @@ summ_vector_name <- function(expr) {
 # Summary statistic names, and the metadata and pivot columns of summ() output.
 # Grouping columns must not share these names.
 summ_reserved_names <- c(
-  "name",
+  "variable",
   "value",
   "type",
   "n",
@@ -568,7 +568,7 @@ summ_finalize <- function(
     )
   )
   variable_positions <- match(
-    substring(data$name, prefix_length + 1L),
+    substring(data$variable, prefix_length + 1L),
     measured_names
   )
   dplyr::arrange(data, !!!rlang::syms(group_vars), !!variable_positions)

@@ -18,8 +18,8 @@
 #'   mean zero or more, exactly one, and one or more characters, respectively.
 #'   Use `^` and `$` anchors to require a complete name or label match.
 #'
-#' @returns A table with one row per selected variable and a character `name`
-#'   column. A character `label` column is added only when at least one selected
+#' @returns A table with one row per selected variable and a character
+#'   `variable` column. A character `label` column is added only when at least one selected
 #'   variable has a usable label; unlabelled variables then have `NA` labels.
 #'   Search returns only matching rows in selection order, with the same columns
 #'   as the selected variable list. Tables preserve the input's data.frame,
@@ -89,11 +89,11 @@ variables_search <- function(.data, string, ...) {
   if ("label" %in% colnames(out)) {
     dplyr::filter(
       out,
-      grepl(string, .data$name, perl = TRUE) |
+      grepl(string, .data$variable, perl = TRUE) |
         grepl(string, .data$label, perl = TRUE)
     )
   } else {
-    dplyr::filter(out, grepl(string, .data$name, perl = TRUE))
+    dplyr::filter(out, grepl(string, .data$variable, perl = TRUE))
   }
 }
 

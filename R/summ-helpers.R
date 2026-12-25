@@ -220,30 +220,10 @@ summ_requested_stats <- function(stat, detail, calendar = FALSE) {
       "sum"
     )
     if (calendar) {
-      # Retain the established calendar detail column order.
-      requested <- c(
-        "n",
-        "unique",
-        "miss_n",
-        "valid_pct",
-        "min",
-        "q1",
-        "median",
-        "q3",
-        "mean",
-        "sd",
-        "mad",
-        "max",
-        "iqr",
-        "se"
-      )
+      requested <- setdiff(requested, calendar_unsupported)
     }
   } else {
-    requested <- if (calendar) {
-      c("n", "unique", "mean", "sd", "min", "max")
-    } else {
-      c("n", "unique", "min", "mean", "sd", "max")
-    }
+    requested <- c("n", "unique", "min", "mean", "sd", "max")
   }
   unique(c("type", requested))
 }
@@ -357,9 +337,9 @@ summ_probabilities <- function(requested) {
   probabilities
 }
 
-# Share of observed values in each group, NA for empty groups.
+# Percentage of observed values in each group, NA for empty groups.
 summ_valid_pct <- function(n_val, sizes) {
-  result <- n_val / sizes
+  result <- n_val / sizes * 100
   result[sizes == 0L] <- NA_real_
   result
 }
@@ -542,9 +522,9 @@ summ_data <- function(
     mapped <- c(type = "type", mapped[mapped != "type"])
     stats <- stats::setNames(as.list(stats)[mapped], names(mapped))
   }
-  name <- list(name = rep(summ_vars, group_count))
+  variable <- list(variable = rep(summ_vars, group_count))
   if (is.null(keys)) {
-    return(tibble::new_tibble(c(name, as.list(stats))))
+    return(tibble::new_tibble(c(variable, as.list(stats))))
   }
   # Grouping names that clash with these columns were changed on entry. The
   # keys also carry the class and any attributes of the input table.
@@ -553,7 +533,7 @@ summ_data <- function(
     rep(seq_len(group_count), each = variable_count)
   )
   shape <- attributes(keys)
-  out <- c(as.list(keys), name, as.list(stats))
+  out <- c(as.list(keys), variable, as.list(stats))
   shape$names <- names(out)
   shape$row.names <- .set_row_names(group_count * variable_count)
   attributes(out) <- shape
@@ -616,7 +596,7 @@ summ_integer_groups <- function(data, group_vars, metadata, stat, weights) {
   } else {
     stats::setNames(list(rep(ids, each = length(vars))), group_vars)
   }
-  out$name <- rep(vars, length(ids))
+  out$variable <- rep(vars, length(ids))
   types <- vapply(metadata, `[[`, character(1), "type", USE.NAMES = FALSE)
   out$type <- rep(types, length(ids))
   fields <- c("n", "mean", "sd", "unique", "min", "max")
@@ -702,11 +682,11 @@ summ_list <- function(
   ) {
     numeric <- numeric |>
       dplyr::mutate(
-        name = dplyr::case_when(
-          !is_summable_chr(type) ~ paste0("***", name),
-          type %in% c("fct", "ord") ~ paste0("**", name),
-          grepl("lbl$", type) ~ paste0("*", name),
-          TRUE ~ name
+        variable = dplyr::case_when(
+          !is_summable_chr(type) ~ paste0("***", variable),
+          type %in% c("fct", "ord") ~ paste0("**", variable),
+          grepl("lbl$", type) ~ paste0("*", variable),
+          TRUE ~ variable
         ) |>
           as.character()
       )
@@ -768,7 +748,7 @@ summ_list <- function(
       text_stats <- unique(unlist(lapply(out, function(data) {
         names(data)[vapply(data, is.character, logical(1))]
       })))
-      text_stats <- setdiff(text_stats, c(group_vars, "name", "type"))
+      text_stats <- setdiff(text_stats, c(group_vars, "variable", "type"))
       out <- lapply(out, function(data) {
         for (stat in intersect(text_stats, names(data))) {
           data[[stat]] <- summ_table_text(data[[stat]])

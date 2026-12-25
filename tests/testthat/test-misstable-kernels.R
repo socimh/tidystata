@@ -35,7 +35,7 @@ test_that("integer missing counts preserve sorted keys, holes and SPSS masks", {
   z <- misstable(d, .by = g)
   expect_identical(z$g, rep(c(-1L, 1L, NA), each = 2))
   expect_identical(z$miss_n, c(0L, 1L, 2L, 1L, 0L, 1L))
-  expect_identical(z$valid_n, c(2L, 1L, 0L, 1L, 1L, 0L))
+  expect_identical(z$n, c(2L, 1L, 0L, 1L, 1L, 0L))
   expect_identical(z$miss_pct, c(0, 50, 100, 50, 0, 100))
 })
 
@@ -104,8 +104,9 @@ test_that("bare names and ranges match the ordinary selection path", {
     )
     expect_identical(
       misstable(dplyr::group_by(data, g), a, b, .patterns = TRUE),
+      # `group_by()` turns a data frame into a tibble.
       misstable(
-        data,
+        tibble::as_tibble(data),
         tidyselect::all_of(c("a", "b")),
         .by = "g",
         .patterns = TRUE

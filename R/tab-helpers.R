@@ -961,14 +961,14 @@ xtab_fisher <- function(out, test_missing) {
   }
   test <- stats::fisher.test(counts)
   result <- tibble::tibble(
-    p_value = test$p.value,
+    p = test$p.value,
     odds_ratio = unname(test$estimate),
     conf_low = test$conf.int[1L],
     conf_high = test$conf.int[2L]
   )
   text <- sprintf(
     "Fisher's exact p = %.4g   Odds ratio = %.4g (95%% CI %.4g to %.4g)",
-    result$p_value,
+    result$p,
     result$odds_ratio,
     result$conf_low,
     result$conf_high
@@ -1019,7 +1019,7 @@ xtab_chi2 <- function(out) {
   test <- tibble::tibble(
     statistic = statistic,
     df = df,
-    p_value = p_value,
+    p = p_value,
     cramers_v = cramers_v,
     n = n
   )

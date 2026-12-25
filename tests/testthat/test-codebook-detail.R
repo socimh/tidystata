@@ -91,3 +91,41 @@ test_that("detailed codebooks show only columns for types in the data", {
     character()
   )
 })
+
+test_that("detailed datetime ranges keep the time zone of the data", {
+  shanghai <- as.POSIXct("2026-01-01", tz = "Asia/Shanghai") + 0:3
+  utc <- as.POSIXct("2026-01-01", tz = "UTC") + 0:3
+  out <- codebook(tibble::tibble(a = shanghai, x = 1:4), .detail = TRUE)
+  expect_identical(attr(out$datetime_min, "tzone"), "Asia/Shanghai")
+  expect_identical(out$datetime_min[1], shanghai[1])
+  expect_identical(out$datetime_max[1], shanghai[4])
+  expect_identical(
+    codebook(
+      tibble::tibble(a = as.POSIXlt(shanghai)),
+      .detail = TRUE
+    )$datetime_min,
+    shanghai[1]
+  )
+  # One column cannot show two time zones.
+  mixed <- codebook(tibble::tibble(a = shanghai, b = utc), .detail = TRUE)
+  expect_identical(attr(mixed$datetime_min, "tzone"), "UTC")
+  expect_equal(
+    as.numeric(mixed$datetime_min),
+    as.numeric(c(shanghai[1], utc[1]))
+  )
+  # A wide table uses a separate route.
+  wide <- c(
+    list(a = shanghai),
+    stats::setNames(rep(list(1:4), 256), paste0("x", 1:256))
+  )
+  wide <- codebook(tibble::as_tibble(wide), .detail = TRUE)
+  expect_identical(wide$datetime_min[1], shanghai[1])
+  # Without a stored zone, datetimes use the session's zone, as in `summ()`.
+  local <- codebook(
+    tibble::tibble(a = as.POSIXct("2026-01-01")),
+    .detail = TRUE
+  )
+  expect_identical(attr(local$datetime_min, "tzone"), "")
+  none <- codebook(tibble::tibble(a = shanghai[0]), .detail = TRUE)
+  expect_identical(attr(none$datetime_min, "tzone"), "Asia/Shanghai")
+})

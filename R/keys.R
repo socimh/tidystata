@@ -29,7 +29,8 @@
 #'
 #' @returns
 #' * `isid()`: `.data`, unchanged and invisibly, after a confirmation message.
-#' * `duplicates_report()`: a tibble with one row per number of copies:
+#' * `duplicates_report()`: a table in the input's table class, with one row per
+#'   number of copies:
 #'   `copies`, `observations` (rows with that many copies) and `surplus` (rows
 #'   beyond the first of each set).
 #' * `duplicates_tag()`: `.data` with an integer column of the number of other
@@ -148,21 +149,23 @@ duplicates_report <- function(.data, ...) {
     if (!is.null(runs)) {
       copies <- which(runs > 0L)
       observations <- copies * runs[copies]
-      return(tibble::new_tibble(list(
+      out <- tibble::new_tibble(list(
         copies = copies,
         observations = observations,
         surplus = observations - runs[copies]
-      )))
+      ))
+      return(table_restore(out, .data))
     }
   }
   copies <- key_copies(keys)
   levels <- sort(unique(copies))
   observations <- tabulate(copies)[levels]
-  tibble::tibble(
+  out <- tibble::tibble(
     copies = as.integer(levels),
     observations = observations,
     surplus = as.integer(observations - observations / levels)
   )
+  table_restore(out, .data)
 }
 
 #' @rdname keys

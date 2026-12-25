@@ -43,7 +43,7 @@
 #'   `"bonferroni"` or `"sidak"`, like Stata's corresponding options. Adjust
 #'   p-values separately within each group; not available with `.wide = TRUE`.
 #'
-#' @returns An ungrouped tibble with:
+#' @returns An ungrouped table in the input's table class, with:
 #' * By default, one row per distinct variable pair and group, with grouping
 #'   keys, `var1`, `var2`, `r` (Pearson correlation or Spearman's rho), and `n`
 #'   (observations or summed frequency weights). `pwcorr()` and `spearman()`
@@ -235,7 +235,8 @@ spearman <- function(
         ))
       ) {
         check_bool(.wide)
-        return(spearman_ungrouped(columns, !.pairwise, .wide, "none"))
+        out <- spearman_ungrouped(columns, !.pairwise, .wide, "none")
+        return(table_restore(out, .data))
       }
     }
   }
@@ -277,6 +278,7 @@ pwcorr_data <- function(
     )
   }
   by <- rlang::enquo(.by)
+  template <- .data
   .data <- aggregation_working_data(
     .data,
     override_groups = !rlang::quo_is_null(by)
@@ -335,7 +337,8 @@ pwcorr_data <- function(
       !length(group_vars) &&
       !any(vapply(values, is.object, logical(1)))
   ) {
-    return(spearman_ungrouped(values, .listwise, .wide, .adjust))
+    out <- spearman_ungrouped(values, .listwise, .wide, .adjust)
+    return(table_restore(out, template))
   }
   shared <- .listwise &&
     !.wide &&
@@ -352,14 +355,16 @@ pwcorr_data <- function(
         pairs,
         shared = TRUE
       )
-      return(tibble::new_tibble(list(
+      out <- tibble::new_tibble(list(
         var1 = names(values)[pairs[1L, ]],
         var2 = names(values)[pairs[2L, ]],
         r = result$r,
         n = as.integer(result$n)
-      )))
+      ))
+      return(table_restore(out, template))
     }
-    return(pwcorr_long(values, NULL, .method, .wt_type, .adjust, TRUE, .p))
+    out <- pwcorr_long(values, NULL, .method, .wt_type, .adjust, TRUE, .p)
+    return(table_restore(out, template))
   }
   groups <- group_locations(.data, group_vars)
   out <- lapply(seq_along(groups$locs), function(i) {
@@ -396,9 +401,10 @@ pwcorr_data <- function(
     if (!.p && !.wide) {
       empty$p <- NULL
     }
-    return(dplyr::bind_cols(groups$keys, empty[0L, ]))
+    out <- dplyr::bind_cols(groups$keys, empty[0L, ])
+    return(table_restore(out, template))
   }
-  vctrs::vec_rbind(!!!out)
+  table_restore(vctrs::vec_rbind(!!!out), template)
 }
 
 spearman_ungrouped <- function(columns, listwise, wide, adjust) {

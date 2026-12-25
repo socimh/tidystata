@@ -15,9 +15,9 @@
 
 ## 安装
 
-以下示例使用**开发中的 0.5.0 版**。目前 [CRAN 稳定版](https://CRAN.R-project.org/package=tidystata) 为 0.4.3。 旧版可能把 `.missing` 和 `.min_n` 等新参数当作数据列，导致计算结果改变而不发出警告。
+以下示例需要 tidystata **0.5.0** 或更高版本，可以用 `packageVersion("tidystata")` 查看当前版本。 旧版可能把 `.missing` 和 `.min_n` 等新参数当作数据列，导致计算结果改变而不发出警告。
 
-**CRAN 稳定版**
+**[CRAN](https://CRAN.R-project.org/package=tidystata) 正式版**
 
 ``` r
 install.packages("tidystata")
@@ -67,7 +67,7 @@ codebook(lifeexp)
 ``` r
 summ(lifeexp, lexp:safewater, .by = region)
 #> # A tibble: 9 x 9
-#>   region               name      type      n unique   min    mean       sd   max
+#>   region               variable  type      n unique   min    mean       sd   max
 #>   <dbl+lbl>            <chr>     <chr> <int>  <int> <dbl>   <dbl>    <dbl> <dbl>
 #> 1 1 [Europe & C. Asia] lexp      dbl      44     17    62    72.5     4.95    79
 #> 2 1 [Europe & C. Asia] gnppc     dbl      43     42   170 11284.  12920.   46650
@@ -154,6 +154,8 @@ tab(lifeexp, lexp) |> print_interval(n = 6)
 ```
 
 ## 兼容性
+
+从 0.5.0 版开始，更新 tidystata 后，原有代码应当可以继续运行。函数名、参数名、默认值和结果列名保持不变。 如果确实需要替换，旧写法会继续可用并给出警告，至少保留一个版本。对错误结果的修正会列在[更新日志](https://socimh.github.io/tidystata/news/)中。
 
 部分操作沿用 Stata 的计算约定。频数表默认保留缺失回答，对应 `tabulate, missing`。`summ()` 返回未经缩放的中位绝对偏差，与 `egen mad()` 一致。可以用 `varlist()` 按 Stata 的变量列表语法选列。
 

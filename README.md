@@ -15,9 +15,9 @@
 
 ## Installation
 
-The examples below use **0.5.0, currently in development**. The stable [CRAN release](https://CRAN.R-project.org/package=tidystata) is 0.4.3. Earlier versions can interpret new arguments such as `.missing` and `.min_n` as data columns, which can change the results without a warning.
+The examples below need tidystata **0.5.0** or later. Check your version with `packageVersion("tidystata")`. Earlier versions can interpret new arguments such as `.missing` and `.min_n` as data columns, which can change the results without a warning.
 
-**Stable release on CRAN**
+**Release on [CRAN](https://CRAN.R-project.org/package=tidystata)**
 
 ``` r
 install.packages("tidystata")
@@ -67,7 +67,7 @@ codebook(lifeexp)
 ``` r
 summ(lifeexp, lexp:safewater, .by = region)
 #> # A tibble: 9 x 9
-#>   region               name      type      n unique   min    mean       sd   max
+#>   region               variable  type      n unique   min    mean       sd   max
 #>   <dbl+lbl>            <chr>     <chr> <int>  <int> <dbl>   <dbl>    <dbl> <dbl>
 #> 1 1 [Europe & C. Asia] lexp      dbl      44     17    62    72.5     4.95    79
 #> 2 1 [Europe & C. Asia] gnppc     dbl      43     42   170 11284.  12920.   46650
@@ -177,6 +177,8 @@ For row percentages use `fre2(lifeexp_tab, region, lexp_70, .pct = "row")`. Use 
 `tab()` and `tab2()` include missing responses by default. Set `.missing = FALSE` for a complete-case table. Frequency weights must be integers. Zero weights exclude observations.
 
 ## Compatibility
+
+From version 0.5.0, code that uses tidystata should keep working after an update. Function names, arguments, default values and result columns stay as they are. If one has to be replaced, the old form keeps working with a warning for at least one release. Corrections to wrong results are listed in the [news](https://socimh.github.io/tidystata/news/).
 
 Selected operations follow Stata conventions. The default frequency tables retain missing responses, as in `tabulate, missing`. The `summ()` function reports raw median absolute deviation as in `egen mad()`. Use `varlist()` to select columns with Stata-style variable lists.
 

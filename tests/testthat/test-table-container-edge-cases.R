@@ -21,7 +21,7 @@ test_that("grouped summaries and inventories drop obsolete grouping", {
     }
     inventory <- suppressMessages(variables(grouped, x))
     expect_identical(class(inventory), c("tbl_df", "tbl", "data.frame"))
-    expect_equal(inventory$name, c("g", "x"))
+    expect_equal(inventory$variable, c("g", "x"))
     book <- codebook(grouped, x)
     expect_identical(class(book), c("tbl_df", "tbl", "data.frame"))
     expect_equal(book$variable, "x")

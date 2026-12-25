@@ -8,7 +8,7 @@ summ_cov_reference <- function(x) {
     n = n,
     unique = length(unique(observed)),
     missing = sum(is.na(x)),
-    valid_pct = if (length(x)) n / length(x) else NA_real_
+    valid_pct = if (length(x)) n / length(x) * 100 else NA_real_
   )
   if (!n) {
     return(c(
@@ -361,7 +361,7 @@ summ_cov_register(
     df <- tibble::tibble(g = c(NA_character_, NA_character_), x = c(1, 3))
     out <- api(df, x, .by = g, .missing = FALSE, .stat = c("n", "mean"))
     expect_equal(nrow(out), 0L)
-    expect_named(out, c("g", "name", "type", "n", "mean"))
+    expect_named(out, c("g", "variable", "type", "n", "mean"))
     expect_type(out$g, "character")
     expect_type(out$mean, "double")
   }
@@ -374,7 +374,7 @@ summ_cov_register(
     df <- tibble::tibble(g = c("A", "A", "B"), x = c(1, 3, 8), y = c(2, 4, 9))
     out <- api(df, x, y, .by = g, .stat = c("n", "sum"))
     expect_equal(out$g, c("A", "A", "B", "B"))
-    expect_equal(out$name, c("x", "y", "x", "y"))
+    expect_equal(out$variable, c("x", "y", "x", "y"))
     expect_equal(out$n, c(2, 2, 1, 1))
     expect_equal(out$sum, c(4, 6, 8, 9))
   }
@@ -429,7 +429,7 @@ summ_cov_register(
       .stat = "mean"
     )
     expect_equal(out[["\u5730\u533a"]], c("\u5317", NA_character_))
-    expect_equal(out$name, c("\u6536\u5165", "\u6536\u5165"))
+    expect_equal(out$variable, c("\u6536\u5165", "\u6536\u5165"))
     expect_equal(out$mean, c(2, 8))
   }
 )
@@ -446,7 +446,7 @@ summ_cov_register(
       .by = tidyselect::all_of("group id"),
       .stat = "sum"
     )
-    expect_equal(out$name, rep("income [USD]", 2))
+    expect_equal(out$variable, rep("income [USD]", 2))
     expect_equal(out[["group id"]], c("A", "B"))
     expect_equal(out$sum, c(4, 8))
   }

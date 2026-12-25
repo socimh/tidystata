@@ -1093,7 +1093,7 @@ test_that("spatial aggregation counts attributes without sticky geometry", {
     expect_equal(actual, call(ordinary))
   }
   expect_equal(tab(d, x)$n, c(2L, 1L))
-  expect_identical(summ(d, x, .name = TRUE)$name, "x")
+  expect_identical(summ(d, x, .name = TRUE)$variable, "x")
   expect_s3_class(d, "sf")
   expect_identical(names(d), c("x", "g", "geometry"))
 })
@@ -1148,7 +1148,7 @@ test_that("data-frame sf objects keep added grouping columns", {
   grouped <- dplyr::group_by(d, grp)
   expect_equal(tab(grouped, big), tab(plain, big, .by = grp))
   expect_message(counts <- summ(d, .stat = "n"), "non-numeric")
-  expect_identical(counts$name, c("BIR74", "big"))
+  expect_identical(counts$variable, c("BIR74", "big"))
 })
 
 test_that("blank cross-tab categories have collision-safe headers", {

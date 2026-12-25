@@ -75,7 +75,7 @@
 #'   zero margins, each table must be 2 by 2. Use unweighted data or whole
 #'   frequency weights. As for `.chi2`, visible missing categories count.
 #'   Stata also supports exact tests of larger tables.
-#'   The `"exact"` attribute contains `p_value`, the conditional `odds_ratio`
+#'   The `"exact"` attribute contains `p`, the conditional `odds_ratio`
 #'   and 95% limits `conf_low` and `conf_high`. Flextables use a footer.
 #' @param .pct For wide tables, return counts (`"none"`, the default) or
 #'   numeric percentages of the displayed `"row"`, `"column"`, or `"cell"`
@@ -104,7 +104,7 @@
 #'
 #' Results are ungrouped and retain the input table class where supported.
 #' For non-flextable output, chi-square results are stored in the `"chi2"`
-#' attribute, with `statistic`, `df`, `p_value`, `cramers_v`, and `n`.
+#' attribute, with `statistic`, `df`, `p`, `cramers_v`, and `n`.
 #' Flextables display these results in a footer instead.
 #'
 #' @details

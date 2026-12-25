@@ -192,17 +192,17 @@ test_that("tables and key identity reproduce Stata missing categories", {
   expect_error(tab2(m, x, y, .exact = TRUE), "missing = FALSE")
   expect_message(fre2(m, x, y, .chi2 = TRUE), "Missing categories are included")
   expect_stata_cells(
-    attr(complete, "chi2")$p_value,
+    attr(complete, "chi2")$p,
     boundary[["default_p"]],
     TRUE
   )
   expect_stata_cells(
-    attr(complete, "exact")$p_value,
+    attr(complete, "exact")$p,
     boundary[["fisher"]],
     TRUE
   )
   expect_stata_cells(
-    attr(inclusive, "chi2")$p_value,
+    attr(inclusive, "chi2")$p,
     boundary[["inclusive_p"]],
     TRUE
   )
@@ -310,9 +310,9 @@ test_that("normalizing NaN reproduces Stata inference on ordinary missings", {
   run <- function(data) {
     suppressMessages(attr(tab2(data, y, x, .chi2 = TRUE), "chi2"))
   }
-  expect_lt(run(d)$p_value, 0.05)
+  expect_lt(run(d)$p, 0.05)
   d$x[is.nan(d$x)] <- NA_real_
   out <- run(d)
   expect_equal(out$n, expected[["ordinary_missing_n"]])
-  expect_stata_cells(out$p_value, expected[["ordinary_missing_p"]], TRUE)
+  expect_stata_cells(out$p, expected[["ordinary_missing_p"]], TRUE)
 })

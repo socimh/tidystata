@@ -25,10 +25,11 @@ summarizing individual variables.}
 mode. Defaults to \code{FALSE}, as in Stata.}
 }
 \value{
-An ungrouped tibble with any grouping keys and:
+An ungrouped table in the input's table class, with any grouping
+keys and:
 \itemize{
 \item By default, one row per checked variable and group, with \code{variable},
-\code{miss_n} (missing count), \code{miss_pct} (missing percentage), and \code{valid_n}
+\code{miss_n} (missing count), \code{miss_pct} (missing percentage), and \code{n}
 (observed count). No checked variables gives zero rows.
 \item With \code{.patterns = TRUE}, one row per observed pattern and group, with a \code{1}
 (observed) or \code{0} (missing) column per checked variable, plus \code{n}
