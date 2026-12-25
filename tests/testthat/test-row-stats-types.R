@@ -287,11 +287,11 @@ test_that("affine units cannot disguise sums or dispersion as absolute scales", 
   for (fn in list(row_sum, row_sd, row_var)) {
     expect_error(fn(data), "offset|zero.origin|affine")
   }
-  db <- tibble::tibble(
-    a = units::set_units(0, "dB"),
-    b = units::set_units(10, "dB")
+  level <- tibble::tibble(
+    a = units::set_units(0, "dBm"),
+    b = units::set_units(10, "dBm")
   )
-  expect_error(row_mean(db), "nonlinear|linear|scale")
+  expect_error(row_mean(level), "nonlinear|linear|scale")
 })
 
 test_that("compiled row statistics agree with independent base references", {
