@@ -75,3 +75,51 @@ test_that("missingness selections preserve range order and grouped keys", {
     misstable(d, g, a, b, .patterns = TRUE, .all = TRUE)
   )
 })
+
+test_that("bare names and ranges match the ordinary selection path", {
+  d <- data.frame(
+    g = c(1L, 1L, NA, 2L, 2L),
+    a = c(NA, 1L, 2L, NA, NA),
+    b = c("x", NA, "", "y", NA),
+    c = c(1, NaN, 3, 4, NA)
+  )
+  for (data in list(d, tibble::as_tibble(d))) {
+    # `all_of()` and `c()` are evaluated by tidyselect.
+    expect_identical(
+      misstable(data, a, c, .by = g),
+      misstable(data, tidyselect::all_of(c("a", "c")), .by = c("g"))
+    )
+    expect_identical(
+      misstable(data, c:a, .by = g, .all = TRUE),
+      misstable(
+        data,
+        tidyselect::all_of(c("c", "b", "a")),
+        .by = "g",
+        .all = TRUE
+      )
+    )
+    expect_identical(
+      misstable(data, g:b, .by = g),
+      misstable(data, tidyselect::all_of(c("g", "a", "b")), .by = "g")
+    )
+    expect_identical(
+      misstable(dplyr::group_by(data, g), a, b, .patterns = TRUE),
+      misstable(
+        data,
+        tidyselect::all_of(c("a", "b")),
+        .by = "g",
+        .patterns = TRUE
+      )
+    )
+  }
+})
+
+test_that("missing-value tables keep attributes of a tibble input", {
+  d <- tibble::tibble(g = c(1L, 2L, 2L), a = c(NA, 1L, NA))
+  attr(d, "source") <- "wave 1"
+  out <- misstable(d, a, .by = g)
+  expect_identical(attr(out, "source"), "wave 1")
+  # Positive counts mark custom row names, which tibbles print as `*`.
+  expect_lt(.row_names_info(out), 0L)
+  expect_identical(out$miss_n, c(1L, 1L))
+})

@@ -185,3 +185,82 @@ test_that("native summaries and correlations retain results across uneven worker
   options(tidystata.threads = 2L)
   expect_identical(run(), ref)
 })
+
+test_that("ungrouped summaries match the same rows summarised as one group", {
+  d <- tibble::tibble(
+    b = c(2, NA, 4, 8),
+    a = c(3L, 1L, 2L, NA),
+    f = c(TRUE, NA, FALSE, TRUE),
+    k = "all"
+  )
+  attr(d, "note") <- "kept"
+  for (stat in list(character(), c("sd", "n", "p50", "missing"), "type")) {
+    plain <- summ(d, b, a, f, .stat = stat)
+    grouped <- summ(d, b, a, f, .by = k, .stat = stat)
+    expect_identical(plain$name, c("b", "a", "f"))
+    expect_identical(as.list(plain), as.list(grouped)[names(grouped) != "k"])
+    expect_s3_class(plain, "tbl_df", exact = FALSE)
+    expect_lt(.row_names_info(plain), 0L)
+    expect_lt(.row_names_info(grouped), 0L)
+  }
+  expect_identical(
+    names(summ(d, b, a, .stat = c("sd", "n", "p50", "missing"))),
+    c("name", "type", "sd", "n", "p50", "missing")
+  )
+  expect_identical(
+    class(summ(as.data.frame(d), b, a, .by = k)),
+    "data.frame"
+  )
+})
+
+test_that("choices are checked unless they are defaults or exact matches", {
+  d <- tibble::tibble(x = 1:3)
+  for (choice in list("tab", NA_character_, c("table", "list"), 1)) {
+    expect_error(summ(d, x, .type = choice), "`.type` must be")
+    expect_error(
+      summ(d, x, .duration_format = choice),
+      "`.duration_format` must"
+    )
+    expect_error(summ(d, x, .wt_type = choice), "`.wt_type` must be")
+  }
+  expect_error(summ(d, x, .stat = c("n", "bad")), "Unsupported statistic: bad")
+  expect_error(summ(d, x, .stat = NA_character_), "`.stat` must be")
+  expect_identical(summ(d, x, .type = "list"), summ(d, x))
+  expect_identical(
+    summ(d, x, .stat = c("n", "mean", "n")),
+    summ(d, x, .stat = c("n", "mean"))
+  )
+})
+
+test_that("missing and labelled columns still give their notes", {
+  d <- tibble::tibble(x = 1:2, empty = c(NA_real_, NA), f = factor(c("a", "b")))
+  expect_warning(summ(d, x, empty), "empty is entirely missing")
+  expect_message(summ(d, x, f), "f is a factor")
+  expect_no_message(expect_no_warning(summ(d, x)))
+})
+
+test_that("text groups are ordered as arrange() orders them", {
+  key <- c(
+    "b",
+    "B",
+    "",
+    NA,
+    "a10",
+    "a2",
+    "\u00e9",
+    "\u4e2d",
+    " a",
+    "b",
+    "Z",
+    ""
+  )
+  latin <- iconv("\u00e9", "UTF-8", "latin1")
+  d <- tibble::tibble(k = c(key, latin), y = seq_along(k), x = rev(y) / 2)
+  for (stat in list(character(), c("n", "mean", "sd"), "p50")) {
+    out <- summ(d, y, x, .by = k, .stat = stat)
+    unsorted <- summ(d, y, x, .by = k, .stat = stat, .sort = FALSE)
+    expect_identical(out, dplyr::arrange(unsorted, k))
+    expect_identical(out$name, rep(c("y", "x"), nrow(out) / 2))
+  }
+  expect_identical(out$k[c(1, nrow(out))], c("", NA))
+})

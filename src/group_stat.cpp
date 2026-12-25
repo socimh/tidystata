@@ -9,6 +9,7 @@
 #include <Rmath.h>
 #include <algorithm>
 #include <cfloat>
+#include <climits>
 #include <cmath>
 #include <cstdint>
 #include <cstring>
@@ -246,11 +247,16 @@ double summary_quantile(const std::vector<double>& sorted, double p, bool groupe
             out[g] = loc;
             continue;
         }
-        kept.assign(rows, rows + first);
+        // Write every row and advance only past observed ones, which avoids an
+        // unpredictable branch when missing values are scattered.
+        if (kept.size() < static_cast<size_t>(size)) kept.resize(size);
+        std::copy(rows, rows + first, kept.begin());
+        R_xlen_t used = first;
         for (R_xlen_t i = first + 1; i < size; ++i) {
-            if (!mask[rows[i] - 1]) kept.push_back(rows[i]);
+            kept[used] = rows[i];
+            used += !mask[rows[i] - 1];
         }
-        out[g] = writable::integers(kept.begin(), kept.end());
+        out[g] = writable::integers(kept.begin(), kept.begin() + used);
     }
     return out;
 }
@@ -613,14 +619,40 @@ double summary_weighted_quantile(const std::vector<summary_weighted_value>& sort
     const R_xlen_t size = Rf_xlength(x);
     if (!size || size > INT_MAX) return R_NilValue;
     const int* values = TYPEOF(x) == LGLSXP ? LOGICAL_RO(x) : INTEGER_RO(x);
-    int minimum = INT_MAX, maximum = INT_MIN;
-    bool missing = false;
-    for (R_xlen_t i = 0; i < size; ++i) {
-        const int value = values[i];
-        if (value == NA_INTEGER) missing = true;
-        else { minimum = std::min(minimum, value); maximum = std::max(maximum, value); }
+    // Scattered missing values make a branch per element unpredictable. NA is
+    // the smallest integer, so it never raises the maximum. Shifted by one as
+    // an unsigned number it becomes the largest, so it never lowers the minimum.
+    constexpr int lanes = 4;
+    constexpr unsigned int offset = 0x7fffffffu;
+    unsigned int low[lanes], high[lanes];
+    int top[lanes];
+    std::fill(low, low + lanes, UINT_MAX);
+    std::fill(high, high + lanes, 0u);
+    std::fill(top, top + lanes, INT_MIN);
+    auto update = [&](int lane, int value) {
+        const unsigned int shifted = static_cast<unsigned int>(value) + offset;
+        low[lane] = std::min(low[lane], shifted);
+        high[lane] = std::max(high[lane], shifted);
+        top[lane] = std::max(top[lane], value);
+    };
+    R_xlen_t i = 0;
+    for (; i + lanes <= size; i += lanes) {
+        update(0, values[i]);
+        update(1, values[i + 1]);
+        update(2, values[i + 2]);
+        update(3, values[i + 3]);
     }
-    if (maximum == INT_MIN) { minimum = 0; maximum = -1; }
+    for (; i < size; ++i) update(0, values[i]);
+    const bool missing = *std::max_element(high, high + lanes) == UINT_MAX;
+    int maximum = *std::max_element(top, top + lanes);
+    int minimum = 0;
+    if (maximum == INT_MIN) {
+        maximum = -1;
+    } else {
+        // Undo the shift without leaving the range of int.
+        const unsigned int smallest = *std::min_element(low, low + lanes);
+        minimum = static_cast<int>(static_cast<int64_t>(smallest) - offset);
+    }
     const int64_t span = static_cast<int64_t>(maximum) - minimum + 1;
     if (span + missing > size) return R_NilValue;
     return writable::integers({minimum, static_cast<int>(span), static_cast<int>(missing)});
@@ -1161,6 +1193,47 @@ static SEXP compact_summary(integers key, list columns, bool need_n, bool need_s
 // Both dimensions have dense integer identities. A character dimension supplies
 // appearance codes plus R/vctrs's order of its compact dictionary. Other integer
 // dimensions use their raw values and range, including a final missing cell.
+// Unweighted counts of dense integer cells. The count and first row share one
+// record, so each input row touches a single table entry.
+static SEXP dense_cell_counts(
+    const int* values, const int* others, R_xlen_t size, const integers& range,
+    const integers& other_range, size_t cells, bool integer_first)
+{
+    struct cell { int count = 0; int first = 0; };
+    std::vector<cell> table(cells);
+    const int64_t low = range[0], missing = range[1];
+    const uint64_t dimension = static_cast<uint64_t>(range[1]) + range[2];
+    const int64_t other_low = others ? static_cast<int64_t>(other_range[0]) : 0;
+    const int64_t other_missing = others ? static_cast<int64_t>(other_range[1]) : 0;
+    const uint64_t other_dimension = others ?
+        static_cast<uint64_t>(other_range[1]) + other_range[2] : 1;
+    const uint64_t step = integer_first ? other_dimension : 1;
+    const uint64_t other_step = integer_first ? 1 : dimension;
+    R_xlen_t observed = 0;
+    for (R_xlen_t start = 0; start < size; start += 65536) {
+        check_user_interrupt();
+        const R_xlen_t end = std::min<R_xlen_t>(size, start + 65536);
+        for (R_xlen_t i = start; i < end; ++i) {
+            // Identities below the range wrap to large values and fail the check.
+            const uint64_t id = static_cast<uint64_t>(
+                values[i] == NA_INTEGER ? missing : values[i] - low);
+            const uint64_t other_id = !others ? 0 : static_cast<uint64_t>(
+                others[i] == NA_INTEGER ? other_missing : others[i] - other_low);
+            if (id >= dimension || other_id >= other_dimension) stop("Invalid category identity.");
+            cell& entry = table[id * step + other_id * other_step];
+            if (entry.count++ == 0) { entry.first = static_cast<int>(i + 1); ++observed; }
+        }
+    }
+    writable::integers locations(observed), counts(observed);
+    R_xlen_t k = 0;
+    for (const cell& entry : table) {
+        if (!entry.count) continue;
+        locations[k] = entry.first;
+        counts[k++] = entry.count;
+    }
+    return writable::list({locations, counts});
+}
+
 [[cpp11::register]] SEXP tab_count_dense(
     SEXP x, integers range, SEXP other, integers other_range, integers order,
     SEXP weights, bool integer_first)
@@ -1193,6 +1266,9 @@ static SEXP compact_summary(integers key, list columns, bool need_n, bool need_s
     const int* others = one_way ? nullptr :
         TYPEOF(other) == LGLSXP ? LOGICAL_RO(other) : INTEGER_RO(other);
     const double* w = weights == R_NilValue ? nullptr : REAL_RO(weights);
+    if (!w && (one_way || other_range.size())) {
+        return dense_cell_counts(values, others, size, range, other_range, cells, integer_first);
+    }
     std::vector<int> first(cells, 0), counts(w ? 0 : cells, 0);
     std::vector<long double> sums(w ? cells : 0, 0);
     R_xlen_t observed = 0;

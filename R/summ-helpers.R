@@ -17,7 +17,13 @@ summ_keep_measured <- function(.data, .data_num, group_vars) {
   out
 }
 
+# Types that need no marker, unit or conversion in the output.
+summ_plain_types <- c("dbl", "int", "lgl")
+
 is_summable_chr <- function(chr) {
+  if (all(chr %in% summ_plain_types)) {
+    return(rep(TRUE, length(chr)))
+  }
   grepl(
     "^(lgl|int|dbl|int64|units|drtn|time|date|dttm|fct|ord)(\\+lbl)?( \\[.*\\])?$",
     chr,
@@ -70,7 +76,15 @@ summ_check_metadata <- function(
   keep_all,
   call = rlang::caller_env()
 ) {
+  # Plain columns with a known observation have nothing to report.
   types <- vapply(metadata, `[[`, character(1), "type")
+  if (
+    length(types) &&
+      all(types %in% summ_plain_types) &&
+      all(vapply(metadata, function(info) is.null(info$missing), logical(1)))
+  ) {
+    return(metadata)
+  }
   summable <- vapply(metadata, `[[`, logical(1), "summable")
   summ_note_vars(
     names(metadata)[!summable],
@@ -123,10 +137,28 @@ summ_check_metadata <- function(
   if (keep_all) metadata else metadata[summable]
 }
 
+summ_statistics <- c(
+  "type",
+  "n",
+  "unique",
+  "miss_n",
+  "valid_pct",
+  "min",
+  "q1",
+  "median",
+  "mean",
+  "mad",
+  "sd",
+  "q3",
+  "max",
+  "iqr",
+  "skew",
+  "kurtosis",
+  "se",
+  "sum"
+)
+
 summ_stat_names <- function(stat, call = rlang::caller_env()) {
-  if (identical(stat, "mean")) {
-    return(c(mean = "mean"))
-  }
   if (length(stat) == 0L) {
     return(stats::setNames(character(), character()))
   }
@@ -136,28 +168,13 @@ summ_stat_names <- function(stat, call = rlang::caller_env()) {
       call = call
     )
   }
+  # Distinct standard names need no alias or percentile lookup.
+  if (all(stat %in% summ_statistics) && !anyDuplicated(stat)) {
+    stat <- as.vector(stat)
+    return(stats::setNames(stat, stat))
+  }
   aliases <- c(missing = "miss_n", p25 = "q1", p50 = "median", p75 = "q3")
-  supported <- c(
-    "type",
-    "n",
-    "unique",
-    "miss_n",
-    "valid_pct",
-    "min",
-    "q1",
-    "median",
-    "mean",
-    "mad",
-    "sd",
-    "q3",
-    "max",
-    "iqr",
-    "skew",
-    "kurtosis",
-    "se",
-    "sum",
-    names(aliases)
-  )
+  supported <- c(summ_statistics, names(aliases))
   percentiles <- grepl("^p[0-9]+([.][0-9]+)?$", stat)
   percentile_values <- suppressWarnings(as.numeric(sub("^p", "", stat)))
   percentiles <- percentiles &
@@ -519,30 +536,33 @@ summ_data <- function(
       units(stats[[statistic]]) <- summ_spread_units(stats[[statistic]], date)
     }
   }
-  out <- tibble::tibble(name = rep(summ_vars, group_count))
-  if (!is.null(keys)) {
-    out <- dplyr::bind_cols(
-      vctrs::vec_slice(keys, rep(seq_len(group_count), each = variable_count)),
-      out
-    )
-  }
-  out <- dplyr::bind_cols(out, stats)
   if (length(.stat)) {
+    # Requested names can be aliases, such as p50 for the median.
     mapped <- summ_stat_names(.stat)
-    out <- dplyr::select(
-      out,
-      tidyselect::all_of(group_vars),
-      "name",
-      "type",
-      tidyselect::all_of(mapped)
-    )
+    mapped <- c(type = "type", mapped[mapped != "type"])
+    stats <- stats::setNames(as.list(stats)[mapped], names(mapped))
   }
+  name <- list(name = rep(summ_vars, group_count))
+  if (is.null(keys)) {
+    return(tibble::new_tibble(c(name, as.list(stats))))
+  }
+  # Grouping names that clash with these columns were changed on entry. The
+  # keys also carry the class and any attributes of the input table.
+  keys <- vctrs::vec_slice(
+    keys,
+    rep(seq_len(group_count), each = variable_count)
+  )
+  shape <- attributes(keys)
+  out <- c(as.list(keys), name, as.list(stats))
+  shape$names <- names(out)
+  shape$row.names <- .set_row_names(group_count * variable_count)
+  attributes(out) <- shape
   out
 }
 
 summ_integer_groups <- function(data, group_vars, metadata, stat, weights) {
   vars <- names(metadata)
-  columns <- data[vars]
+  columns <- unclass(data)[vars]
   if (
     length(attributes(data)) > 3L ||
       !all(vapply(
@@ -615,7 +635,9 @@ summ_list <- function(
   metadata,
   call = rlang::caller_env()
 ) {
-  type <- rlang::arg_match(type)
+  if (!is_known_choice(type, c("list", "table"))) {
+    type <- rlang::arg_match(type)
+  }
 
   if (
     (length(group_vars) == 1L ||
@@ -676,7 +698,7 @@ summ_list <- function(
   if (
     !is.null(numeric) &&
       nrow(numeric) > 0 &&
-      !all(numeric$type %in% c("dbl", "int", "lgl"))
+      !all(numeric$type %in% summ_plain_types)
   ) {
     numeric <- numeric |>
       dplyr::mutate(

@@ -244,9 +244,19 @@ summ <- function(
     .drop_empty = .drop_empty
   ))
   summ_stat_names(.stat)
-  .type <- rlang::arg_match(.type)
-  .duration_format <- rlang::arg_match(.duration_format)
-  .wt_type <- rlang::arg_match(.wt_type)
+  .type <- if (is_known_choice(.type, c("list", "table", "tibble"))) {
+    .type[[1L]]
+  } else {
+    rlang::arg_match(.type)
+  }
+  if (!is_known_choice(.duration_format, c("long", "compact"))) {
+    rlang::arg_match(.duration_format)
+  }
+  .wt_type <- if (is_known_choice(.wt_type, c("frequency", "analytic"))) {
+    .wt_type[[1L]]
+  } else {
+    rlang::arg_match(.wt_type)
+  }
 
   input_expr <- substitute(.data)
   template <- .data
@@ -307,7 +317,8 @@ summ <- function(
   .data_summ <- if (is.null(selection)) {
     remove_group_vars(.data, ..., group_vars = group_vars)
   } else {
-    .data[intersect(selection$vars, names(.data))]
+    # Only the columns are inspected, so a plain list is enough.
+    unclass(.data)[selection$vars[selection$vars %in% names(.data)]]
   }
 
   if (any(vapply(.data_summ, function(x) !is.null(dim(x)), logical(1)))) {
@@ -347,7 +358,7 @@ summ <- function(
     weight_type = .wt_type,
     metadata = metadata
   )
-  measured_names <- setdiff(names(.data), group_vars)
+  measured_names <- names(.data)[!names(.data) %in% group_vars]
   finalize <- function(data) {
     summ_finalize(data, group_vars, measured_names, .stat, .drop_empty, .sort)
   }
@@ -496,12 +507,16 @@ summ_finalize <- function(
   if (!sort) {
     return(data)
   }
+  # Without keys, plain numerical rows are already in measurement order.
+  if (!length(group_vars) && all(data$type %in% summ_plain_types)) {
+    return(data)
+  }
   # Plain numerical blocks are already in measurement order within keys.
   if (
     length(group_vars) == 2L &&
       length(measured_names) == 1L &&
       is.null(getOption("dplyr.legacy_locale")) &&
-      all(data$type %in% c("dbl", "int", "lgl"))
+      all(data$type %in% summ_plain_types)
   ) {
     keys <- data[group_vars]
     if (
@@ -524,7 +539,7 @@ summ_finalize <- function(
   if (
     length(group_vars) == 1L &&
       is.null(getOption("dplyr.legacy_locale")) &&
-      all(data$type %in% c("dbl", "int", "lgl"))
+      all(data$type %in% summ_plain_types)
   ) {
     key <- data[[group_vars]]
     if (is.integer(key) && is.null(attributes(key))) {
@@ -532,6 +547,14 @@ summ_finalize <- function(
         return(data)
       }
       return(vctrs::vec_slice(data, vctrs::vec_order(key)))
+    }
+    if (is.character(key) && is.null(attributes(key))) {
+      # As above, sort text bytewise and keep the order within each key.
+      rows <- vctrs::vec_locate_sorted_groups(key)$loc
+      return(vctrs::vec_slice(
+        data,
+        as.integer(unlist(rows, use.names = FALSE))
+      ))
     }
   }
   # Strip only the marker added for this type; actual leading stars remain.

@@ -373,3 +373,13 @@ test_that("ordered duplicate runs and shuffled keys return the same report", {
   expect_identical(z$surplus, c(0L, 2500L))
   expect_identical(z, duplicates_report(d[nrow(d):1, ], pid, wave))
 })
+
+test_that("duplicate reports accept bare names and selection helpers alike", {
+  d <- data.frame(a = c(1L, 1L, 2L, NA, NA), b = c(1L, 1L, 1L, 3L, 3L))
+  expected <- duplicates_report(d, tidyselect::all_of(c("a", "b")))
+  expect_identical(duplicates_report(d, a, b), expected)
+  expect_identical(expected$copies, 1:2)
+  expect_identical(expected$surplus, c(0L, 2L))
+  expect_error(duplicates_report(d, missing_name))
+  expect_error(duplicates_report(d, key = a))
+})

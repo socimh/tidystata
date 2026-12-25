@@ -63,6 +63,9 @@ aggregation_working_data <- function(
   if (!is.data.frame(data)) {
     return(data)
   }
+  if (!inherits(data, "sf") && !any(vapply(data, is.object, logical(1)))) {
+    return(data)
+  }
   geometry <- vapply(data, inherits, logical(1), what = "sfc")
   if (!inherits(data, "sf") && !any(geometry)) {
     return(data)

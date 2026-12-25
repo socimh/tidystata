@@ -80,50 +80,37 @@ misstable <- function(
     .data,
     override_groups = !rlang::quo_is_null(by)
   )
-  group_vars <- extract_group_var(
-    if (rlang::quo_is_null(by)) .data else dplyr::ungroup(.data),
-    by
+  # Bare column names and one range need no expression evaluation. Keep
+  # computed, renamed and injected selections on the ordinary path.
+  simple <- misstable_selection(
+    dplyr::ungroup(.data),
+    by,
+    substitute(list(...))
   )
+  group_vars <- if (is.null(simple) || rlang::quo_is_null(by)) {
+    extract_group_var(
+      if (rlang::quo_is_null(by)) .data else dplyr::ungroup(.data),
+      by
+    )
+  } else {
+    simple$group
+  }
   reserved <- if (.patterns) {
     c("n", "percent")
   } else {
     c("variable", "miss_n", "miss_pct", "valid_n")
   }
-  clash <- intersect(group_vars, reserved)
+  clash <- group_vars[group_vars %in% reserved]
   if (length(clash)) {
     cli::cli_abort(
       "Grouping column {.var {clash[[1L]]}} clashes with a result column; rename it first."
     )
   }
   .data <- dplyr::ungroup(.data)
-  # An unnamed range of existing columns needs no expression evaluation.
-  # Keep computed, renamed and injected selections on the normal path.
-  simple <- NULL
-  if (.all && nrow(.data) >= 10000L) {
-    dots <- as.list(substitute(list(...)))[-1L]
-    if (!length(dots)) {
-      simple <- aggregation_selection(.data, by, quote(list()))
-    } else if (
-      length(dots) == 1L &&
-        is.null(names(dots)) &&
-        rlang::is_call(dots[[1L]], ":", n = 2L)
-    ) {
-      ends <- as.list(dots[[1L]])[-1L]
-      if (all(vapply(ends, is.symbol, logical(1)))) {
-        index <- match(as.character(ends), names(.data))
-        if (!anyNA(index)) {
-          simple <- aggregation_selection(.data, by, quote(list()))
-          if (!is.null(simple)) {
-            simple$vars <- names(.data)[seq.int(index[1L], index[2L])]
-          }
-        }
-      }
-    }
-  }
   values <- if (is.null(simple)) {
     remove_group_vars(.data, ..., group_vars = group_vars)
   } else {
-    .data[setdiff(simple$vars, group_vars)]
+    .data[simple$vars[!simple$vars %in% group_vars]]
   }
   # For grouped counts we can omit complete columns after the native scan.
   direct <- (.all || (!.patterns && length(group_vars) == 1L)) &&
@@ -211,6 +198,31 @@ misstable <- function(
   }
 }
 
+# Resolve bare names or a single range such as `q1:q4` from the syntax alone.
+misstable_selection <- function(data, by, dots) {
+  args <- as.list(dots)[-1L]
+  if (
+    length(args) != 1L ||
+      !is.null(names(args)) ||
+      !rlang::is_call(args[[1L]], ":", n = 2L)
+  ) {
+    return(aggregation_selection(data, by, dots, multi = TRUE))
+  }
+  ends <- as.list(args[[1L]])[-1L]
+  if (!all(vapply(ends, is.symbol, logical(1)))) {
+    return(NULL)
+  }
+  index <- match(as.character(ends), names(data))
+  if (anyNA(index)) {
+    return(NULL)
+  }
+  simple <- aggregation_selection(data, by, quote(list()), multi = TRUE)
+  if (!is.null(simple)) {
+    simple$vars <- names(data)[seq.int(index[1L], index[2L])]
+  }
+  simple
+}
+
 misstable_summary <- function(missing, groups) {
   locs <- groups$locs
   width <- length(missing)
@@ -234,13 +246,21 @@ missing_summary_table <- function(keys, group_sizes, variables, miss_n) {
   pct <- miss_n / sizes * 100
   pct[sizes == 0L] <- NA_real_
   keys <- vctrs::vec_slice(keys, rep(seq_along(group_sizes), each = width))
-  stats <- tibble::tibble(
+  stats <- list(
     variable = rep(as.character(variables), length(group_sizes)),
     miss_n = miss_n,
     miss_pct = pct,
     valid_n = sizes - miss_n
   )
-  dplyr::bind_cols(keys, stats)
+  # Grouping names that clash with these columns were rejected on entry.
+  # The keys also carry any attributes of the input table.
+  shape <- attributes(keys)
+  out <- c(as.list(keys), stats)
+  shape$names <- names(out)
+  # Compact row names, or printing would mark them as custom.
+  shape$row.names <- .set_row_names(length(sizes))
+  attributes(out) <- shape
+  out
 }
 
 misstable_patterns <- function(

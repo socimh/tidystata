@@ -148,11 +148,11 @@ duplicates_report <- function(.data, ...) {
     if (!is.null(runs)) {
       copies <- which(runs > 0L)
       observations <- copies * runs[copies]
-      return(tibble::tibble(
+      return(tibble::new_tibble(list(
         copies = copies,
         observations = observations,
         surplus = observations - runs[copies]
-      ))
+      )))
     }
   }
   copies <- key_copies(keys)
@@ -238,6 +238,15 @@ key_columns <- function(.data, ..., call = rlang::caller_env()) {
   data <- dplyr::ungroup(table_working_data(.data))
   if (missing(...)) {
     return(tibble::as_tibble(data, .name_repair = "minimal"))
+  }
+  # Bare column names need no expression evaluation.
+  simple <- aggregation_selection(
+    data,
+    rlang::quo(NULL),
+    substitute(list(...))
+  )
+  if (!is.null(simple)) {
+    return(tibble::as_tibble(data[simple$vars], .name_repair = "minimal"))
   }
   selected <- tidyselect::eval_select(
     rlang::expr(c(...)),

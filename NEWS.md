@@ -14,6 +14,15 @@ This version is under development.
   `duplicates_report()` counts unsorted integer key pairs directly when
   their ranges are compact.
 
+* `misstable()` and `duplicates_report()` resolve bare column names without
+  evaluating a selection, which removes most of their fixed cost on small
+  data. `summ()` and `tabstat()` also skip checks that plain numeric columns
+  and default options do not need, so small summaries without groups or by
+  one text column take about a quarter of the time or less. Tables of integer
+  and factor columns count faster when missing values are scattered through
+  the data, and `tab()` and `tab1()` use their direct route for plain integer
+  columns of any length.
+
 * `row_mean()` accepts `.min_n` to require a minimum number of observed
   items. For example, `row_mean(items, .min_n = 3)` returns a missing score
   for rows with fewer than three answers. The default remains one answer.

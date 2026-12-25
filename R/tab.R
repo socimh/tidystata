@@ -332,8 +332,7 @@ tab <- function(
       .drop &&
       missing(.missing) &&
       .group_order == "keys" &&
-      .wt_type == "frequency" &&
-      nrow(.data) < 10000L
+      .wt_type == "frequency"
   ) {
     small <- tab_selected_integers(.data, selection, weighted$weights, FALSE)
     if (!is.null(small)) return(small)
@@ -453,8 +452,7 @@ tab1 <- function(
       missing(.missing) &&
       .group_order == "keys" &&
       .wt_type == "frequency" &&
-      .type == "list" &&
-      nrow(.data) < 10000L
+      .type == "list"
   ) {
     small <- tab_selected_integers(.data, selection, weighted$weights, TRUE)
     if (!is.null(small)) return(small)
