@@ -94,19 +94,27 @@ test_that("whole-valued and continuous quartiles retain midpoint rules", {
   }
 })
 
-test_that("paired means retain missing keys, order and corrected arithmetic", {
-  d <- data.frame(
+paired_means_data <- function() {
+  data.frame(
     a = rep(c("b", "a", NA_character_, "b"), 3000),
     b = rep(c(1L, 2L, NA_integer_, 2L), 3000),
     x = rep(c(1e16, NA, 2, 4, -1e16, NA, 3, 7, 1, NA, 4, 5), 1000)
   )
+}
+
+test_that("paired means match base R for values that cancel", {
+  skip_if_r_without_long_double()
+  d <- paired_means_data()
+  actual <- summ(d, x, .by = c(a, b), .stat = "mean", .sort = FALSE)
+  expect_identical(actual$mean[1], mean(d$x[seq(1, nrow(d), 4)]))
+})
+
+test_that("paired means retain missing keys and order", {
+  d <- paired_means_data()
   actual <- summ(d, x, .by = c(a, b), .stat = "mean", .sort = FALSE)
   expect_identical(actual$a, d$a[1:4])
   expect_identical(actual$b, d$b[1:4])
-  expect_identical(
-    actual$mean,
-    c(mean(d$x[seq(1, nrow(d), 4)]), NA, 3, mean(c(4, 7, 5)))
-  )
+  expect_identical(actual$mean[2:4], c(NA, 3, mean(c(4, 7, 5))))
   expect_identical(
     tabstat(d, .by = c(b, a)),
     tabstat(d, .by = tidyselect::all_of(c("b", "a")))
