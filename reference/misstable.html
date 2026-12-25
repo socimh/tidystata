@@ -91,8 +91,9 @@ mode. Defaults to <code>FALSE</code>, as in Stata.</p></dd>
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>An ungrouped tibble with any grouping keys and:</p><ul><li><p>By default, one row per checked variable and group, with <code>variable</code>,
-<code>miss_n</code> (missing count), <code>miss_pct</code> (missing percentage), and <code>valid_n</code>
+    <p>An ungrouped table in the input's table class, with any grouping
+keys and:</p><ul><li><p>By default, one row per checked variable and group, with <code>variable</code>,
+<code>miss_n</code> (missing count), <code>miss_pct</code> (missing percentage), and <code>n</code>
 (observed count). No checked variables gives zero rows.</p></li>
 <li><p>With <code>.patterns = TRUE</code>, one row per observed pattern and group, with a <code>1</code>
 (observed) or <code>0</code> (missing) column per checked variable, plus <code>n</code>
@@ -127,7 +128,6 @@ differ from grouping keys and the names <code>n</code> and <code>percent</code>.
 <code><a href="browse.html">browse()</a></code>,
 <code><a href="codebook.html">codebook()</a></code>,
 <code><a href="names.html">names</a></code>,
-<code><a href="profile_data.html">profile_data()</a></code>,
 <code><a href="var_type.html">var_type()</a></code>,
 <code><a href="variables.html">variables()</a></code></p></div>
     </div>
@@ -137,21 +137,21 @@ differ from grouping keys and the names <code>n</code> and <code>percent</code>.
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># Summarize missing values</span></span></span>
 <span class="r-in"><span><span class="fu">misstable</span><span class="op">(</span><span class="va">lifeexp</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 2 × 4</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   variable  miss_n miss_pct valid_n</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>      <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;int&gt;</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> gnppc          1     1.47      67</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">2</span> safewater     14    20.6       54</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   variable  miss_n miss_pct     n</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>      <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;int&gt;</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> gnppc          1     1.47    67</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">2</span> safewater     14    20.6     54</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="fu">misstable</span><span class="op">(</span><span class="va">lifeexp</span>, .all <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 6 × 4</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   variable  miss_n miss_pct valid_n</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>      <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;int&gt;</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> region         0     0         68</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">2</span> country        0     0         68</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">3</span> popgrowth      0     0         68</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">4</span> lexp           0     0         68</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">5</span> gnppc          1     1.47      67</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">6</span> safewater     14    20.6       54</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   variable  miss_n miss_pct     n</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>      <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;int&gt;</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> region         0     0       68</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">2</span> country        0     0       68</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">3</span> popgrowth      0     0       68</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">4</span> lexp           0     0       68</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">5</span> gnppc          1     1.47    67</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">6</span> safewater     14    20.6     54</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Tabulate missingness patterns</span></span></span>
 <span class="r-in"><span><span class="fu">misstable</span><span class="op">(</span><span class="va">lifeexp</span>, .patterns <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
@@ -165,22 +165,22 @@ differ from grouping keys and the names <code>n</code> and <code>percent</code>.
 <span class="r-in"><span><span class="co"># Select variables and group observations</span></span></span>
 <span class="r-in"><span><span class="fu">misstable</span><span class="op">(</span><span class="va">lifeexp</span>, <span class="va">gnppc</span>, <span class="va">safewater</span>, .by <span class="op">=</span> <span class="va">region</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 6 × 5</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   region               variable  miss_n miss_pct valid_n</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;dbl+lbl&gt;</span>            <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>      <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;int&gt;</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> 1<span style="color: #949494;"> [Europe &amp; C. Asia]</span> gnppc          1     2.27      43</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">2</span> 1<span style="color: #949494;"> [Europe &amp; C. Asia]</span> safewater      2     4.55      42</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">3</span> 2<span style="color: #949494;"> [North America]</span>    gnppc          0     0         14</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">4</span> 2<span style="color: #949494;"> [North America]</span>    safewater      8    57.1        6</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">5</span> 3<span style="color: #949494;"> [South America]</span>    gnppc          0     0         10</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">6</span> 3<span style="color: #949494;"> [South America]</span>    safewater      4    40          6</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   region               variable  miss_n miss_pct     n</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;dbl+lbl&gt;</span>            <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>      <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;int&gt;</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> 1<span style="color: #949494;"> [Europe &amp; C. Asia]</span> gnppc          1     2.27    43</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">2</span> 1<span style="color: #949494;"> [Europe &amp; C. Asia]</span> safewater      2     4.55    42</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">3</span> 2<span style="color: #949494;"> [North America]</span>    gnppc          0     0       14</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">4</span> 2<span style="color: #949494;"> [North America]</span>    safewater      8    57.1      6</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">5</span> 3<span style="color: #949494;"> [South America]</span>    gnppc          0     0       10</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">6</span> 3<span style="color: #949494;"> [South America]</span>    safewater      4    40        6</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Check an existing column alongside a computed column</span></span></span>
 <span class="r-in"><span><span class="fu">misstable</span><span class="op">(</span><span class="va">lifeexp</span>, <span class="va">gnppc</span>, water_share <span class="op">=</span> <span class="va">safewater</span> <span class="op">/</span> <span class="fl">100</span>, .all <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 2 × 4</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   variable    miss_n miss_pct valid_n</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>        <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;int&gt;</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> gnppc            1     1.47      67</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">2</span> water_share     14    20.6       54</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   variable    miss_n miss_pct     n</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>        <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;int&gt;</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> gnppc            1     1.47    67</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">2</span> water_share     14    20.6     54</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

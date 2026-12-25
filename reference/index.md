@@ -1,19 +1,9 @@
 # Package index
 
-## Coming from Stata
-
-- [`findit()`](https://socimh.github.io/tidystata/reference/findit.md)
-  [`findit_selection()`](https://socimh.github.io/tidystata/reference/findit.md)
-  [`findit_clip()`](https://socimh.github.io/tidystata/reference/findit.md)
-  : Find R equivalents of Stata commands
-
 ## Inspect variables
 
 - [`codebook()`](https://socimh.github.io/tidystata/reference/codebook.md)
   : Inspect a dataset's codebook
-
-- [`profile_data()`](https://socimh.github.io/tidystata/reference/profile_data.md)
-  : Profile mixed columns without treating categories as measurements
 
 - [`browse()`](https://socimh.github.io/tidystata/reference/browse.md) :
 
@@ -149,6 +139,13 @@
   Time an expression
 - [`` `%>%` ``](https://socimh.github.io/tidystata/reference/pipe.md) :
   Pass a value through a pipeline
+
+## Find R functions
+
+- [`findit()`](https://socimh.github.io/tidystata/reference/findit.md)
+  [`findit_selection()`](https://socimh.github.io/tidystata/reference/findit.md)
+  [`findit_clip()`](https://socimh.github.io/tidystata/reference/findit.md)
+  : Find R equivalents of Stata commands
 
 ## Sample data
 

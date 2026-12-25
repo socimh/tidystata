@@ -33,7 +33,7 @@ directly or select columns inside
 ## Usage
 
 ``` r
-row_mean(..., na.rm = TRUE)
+row_mean(..., na.rm = TRUE, .min_n = 1L)
 
 row_sum(..., na.rm = TRUE)
 
@@ -74,6 +74,13 @@ row_non_miss(...)
   missing values; if `FALSE`, any missing input makes that row's result
   missing. Count helpers (`row_unique()`, `row_nvals()`, `row_miss()`,
   `row_non_miss()`) reject `na.rm`.
+
+- .min_n:
+
+  For `row_mean()`, the minimum number of observed values per row (a
+  whole number from 1 to the number of selected columns, default 1).
+  Rows with fewer observations return a typed `NA`. With
+  `na.rm = FALSE`, every value must also be present.
 
 - .values:
 
@@ -203,6 +210,8 @@ Other variable generation functions:
 tb <- tibble::tibble(x = c(1, 2, NA), y = c(3, NA, NA))
 row_mean(tb)
 #> [1]  2  2 NA
+row_mean(tb, .min_n = 2)
+#> [1]  2 NA NA
 
 row_sum(tb)
 #> [1] 4 2 0

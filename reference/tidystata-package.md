@@ -1,16 +1,13 @@
-# tidystata: Data Exploration and Preparation Inspired by 'Stata'
+# tidystata: Concise Data Exploration and Preparation
 
-Stata-inspired tools for frequency tables, summary statistics, variable
-inspection, column selection, row calculations, and binning. Use
+Inspect variables, calculate summary statistics, and tabulate categories
+with short R commands. Reuse the resulting tables for filtering,
+joining, and plotting. The package also supports column selection, row
+calculations, and binning. Use
 [`tab()`](https://socimh.github.io/tidystata/reference/tab.md),
 [`summ()`](https://socimh.github.io/tidystata/reference/summ.md), and
 [`codebook()`](https://socimh.github.io/tidystata/reference/codebook.md)
 to start exploring a dataset.
-
-Coming from Stata?
-[`findit()`](https://socimh.github.io/tidystata/reference/findit.md)
-gives the R equivalent of a Stata command, such as `findit(reg)` or
-`findit("merge 1:1 id")`.
 
 ## Tutorials
 
@@ -19,6 +16,13 @@ Read
 for a short workflow and
 [`vignette("containers-and-missing-values", package = "tidystata")`](https://socimh.github.io/tidystata/articles/containers-and-missing-values.md)
 for output containers, grouping and missing-value conventions.
+
+## Compatibility
+
+Selected operations follow Stata conventions. Use
+[`findit()`](https://socimh.github.io/tidystata/reference/findit.md) to
+look up the R equivalent of a Stata command, such as `findit(reg)` or
+`findit("merge 1:1 id")`.
 
 ## See also
 

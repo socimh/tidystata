@@ -62,9 +62,9 @@ tab2(
   .wt = NULL,
   .wt_type = c("frequency", "analytic"),
   .chi2 = FALSE,
-  .pct = c("none", "row", "column", "overall"),
+  .pct = c("none", "row", "column", "cell"),
   .drop = TRUE,
-  .fisher = FALSE,
+  .exact = FALSE,
   .missing = TRUE
 )
 
@@ -77,9 +77,9 @@ fre2(
   .wt = NULL,
   .wt_type = c("frequency", "analytic"),
   .chi2 = FALSE,
-  .pct = c("none", "row", "column", "overall"),
+  .pct = c("none", "row", "column", "cell"),
   .drop = TRUE,
-  .fisher = FALSE,
+  .exact = FALSE,
   .missing = TRUE
 )
 
@@ -137,7 +137,8 @@ fre1(
   [`dplyr::group_by()`](https://dplyr.tidyverse.org/reference/group_by.html)
   groups are inherited unless `.by` is supplied. `tab2()` and `fre2()`
   require explicit `.by` to create separate cross-tables for each group.
-  Grouping keys are not tabulated.
+  Grouping keys are not tabulated; a message says so when nothing else
+  is selected.
 
 - .desc:
 
@@ -148,8 +149,9 @@ fre1(
 
   Order group blocks by `"keys"` (default) or decreasing `"frequency"`
   (weighted totals when weights are supplied). Groups with any missing
-  key follow complete-key groups; within each set, frequency ties follow
-  key order. Does not change category order within groups.
+  key, including an empty string, follow complete-key groups. Within
+  each set, frequency ties follow key order. Does not change category
+  order within groups.
 
 - .total:
 
@@ -217,17 +219,17 @@ fre1(
 - .pct:
 
   For wide tables, return counts (`"none"`, the default) or numeric
-  percentages of the displayed `"row"`, `"column"`, or `"overall"` table
+  percentages of the displayed `"row"`, `"column"`, or `"cell"` table
   total, on a 0–100 scale.
 
-- .fisher:
+- .exact:
 
   Report a two-sided Fisher exact test. After removing zero margins,
   each table must be 2 by 2. Use unweighted data or whole frequency
   weights. As for `.chi2`, visible missing categories count. Stata also
-  supports exact tests of larger tables. The `"fisher"` attribute
-  contains `p_value`, the conditional `odds_ratio` and 95% limits
-  `conf_low` and `conf_high`. Flextables use a footer.
+  supports exact tests of larger tables. The `"exact"` attribute
+  contains `p`, the conditional `odds_ratio` and 95% limits `conf_low`
+  and `conf_high`. Flextables use a footer.
 
 ## Value
 
@@ -254,8 +256,8 @@ three or more variables, `tab()` counts their joint combinations, while
 
 Results are ungrouped and retain the input table class where supported.
 For non-flextable output, chi-square results are stored in the `"chi2"`
-attribute, with `statistic`, `df`, `p_value`, `cramers_v`, and `n`.
-Flextables display these results in a footer instead.
+attribute, with `statistic`, `df`, `p`, `cramers_v`, and `n`. Flextables
+display these results in a footer instead.
 
 ## Details
 
@@ -328,10 +330,13 @@ category codes for column headers. `tab()` and `tab1()` retain
 underlying category codes and types. Totals may convert a category
 column to character or introduce a `total` label column. Distinct
 category codes remain separate even if their labels coincide. When a
-column contains the text `"NA"`, cross-tabs use `"<missing>"` for
-ordinary missing values, with a numeric suffix if needed. Stacked
-frequency tables display tags such as `.a` when values are converted to
-text.
+column or grouping key contains the text `"NA"`, cross-tabs use
+`"<missing>"` for ordinary missing values in that column's headers or
+group names, with a numeric suffix if needed. `tab2()` and `fre2()` use
+`"<empty>"` for an empty-string column category. If different groups
+still have identical display names, later names receive a numbered
+suffix. Stacked frequency tables display tags such as `.a` when values
+are converted to text.
 
 **Cross-tabulations and association tests**
 
@@ -339,7 +344,7 @@ For each pair and group, `.pct` divides counts (weighted when requested)
 by the corresponding total after `.flip` and sample selection. Zero
 denominators give `NA`. With margins, row percentages show the overall
 column distribution in the bottom row. Column percentages show the
-overall row distribution in the last column. Overall percentages use the
+overall row distribution in the last column. Cell percentages use the
 grand total throughout. Tests always use counts before adding margins.
 
 With `.chi2 = TRUE`, Pearson's chi-square test uses the displayed
@@ -497,12 +502,12 @@ result <- tab2(lifeexp, region, high = lexp >= 70, .chi2 = TRUE)
 #> Cramer's V = 0.1335
 attr(result, "chi2")
 #> # A tibble: 1 × 5
-#>   statistic    df p_value cramers_v     n
-#>       <dbl> <int>   <dbl>     <dbl> <int>
-#> 1      1.21     2   0.545     0.134    68
+#>   statistic    df     p cramers_v     n
+#>       <dbl> <int> <dbl>     <dbl> <int>
+#> 1      1.21     2 0.545     0.134    68
 
 trial <- data.frame(arm = rep(1:2, each = 4), yes = c(1, 1, 1, 0, 1, 0, 0, 0))
-tab2(trial, arm, yes, .fisher = TRUE)
+tab2(trial, arm, yes, .exact = TRUE)
 #> Fisher's exact p = 0.4857   Odds ratio = 0.156 (95% CI 0.001608 to 4.723)
 #>   arm \\ yes 0 1
 #> 1          1 1 3

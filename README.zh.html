@@ -48,42 +48,26 @@
 <p><a href="https://lifecycle.r-lib.org/articles/stages.html#stable" class="external-link"><img src="https://img.shields.io/badge/lifecycle-stable-brightgreen.svg" alt="Lifecycle: stable"></a> <a href="https://CRAN.R-project.org/package=tidystata" class="external-link"><img src="https://www.r-pkg.org/badges/version/tidystata" alt="CRAN status"></a> <a href="https://github.com/socimh/tidystata/actions/workflows/R-CMD-check.yaml" class="external-link"><img src="https://github.com/socimh/tidystata/actions/workflows/R-CMD-check.yaml/badge.svg" alt="R-CMD-check"></a></p>
 <!-- badges: end -->
 <p><a href="https://github.com/socimh/tidystata/blob/master/README.md" class="external-link">English</a></p>
-<p><a href="https://socimh.github.io/tidystata/">tidystata</a> 把 Stata 风格的数据探索和整理带到 R 中：查看变量、汇总统计、列频数表、生成新变量。变量可以用 tidyselect 方式选择，分组计算用 <code>.by</code>。结果都是普通的数据表，可以继续用 R 的常用工具筛选、合并和作图。</p>
+<p><a href="https://socimh.github.io/tidystata/">tidystata</a> 提供简洁的 R 命令，可以查看变量、汇总统计、列频数表和生成新变量。用 tidyselect 选择变量，用 <code>.by</code> 分组计算。生成的表格可以继续用于筛选、合并和绘图。</p>
 <div class="section level2">
 <h2 id="安装">安装<a class="anchor" aria-label="anchor" href="#%E5%AE%89%E8%A3%85"></a></h2>
-<p>最简单的安装方式是从 <a href="https://CRAN.R-project.org/package=tidystata" class="external-link">CRAN</a> 安装稳定版：</p>
+<p>以下示例需要 tidystata <strong>0.5.0</strong> 或更高版本，可以用 <code>packageVersion("tidystata")</code> 查看当前版本。 旧版可能把 <code>.missing</code> 和 <code>.min_n</code> 等新参数当作数据列，导致计算结果改变而不发出警告。</p>
+<p><strong><a href="https://CRAN.R-project.org/package=tidystata" class="external-link">CRAN</a> 正式版</strong></p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span><span class="st">"tidystata"</span><span class="op">)</span></span></code></pre></div>
-<p>如需安装 GitHub 上的开发版：</p>
+<p><strong>GitHub 开发版</strong></p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># install.packages("pak")</span></span>
 <span><span class="fu">pak</span><span class="fu">::</span><span class="fu"><a href="https://pak.r-lib.org/reference/pak.html" class="external-link">pak</a></span><span class="op">(</span><span class="st">"socimh/tidystata"</span><span class="op">)</span></span></code></pre></div>
+<p>不同开发版本可能共用同一版本号。用 <code>.min_n</code> 计算量表得分前，请先确认当前安装的版本支持这一参数。</p>
+<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/stopifnot.html" class="external-link">stopifnot</a></span><span class="op">(</span><span class="st">".min_n"</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="fu"><a href="reference/names.html">names</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/formals.html" class="external-link">formals</a></span><span class="op">(</span><span class="fu">tidystata</span><span class="fu">::</span><span class="va"><a href="reference/row_egen.html">row_mean</a></span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="核心函数">核心函数<a class="anchor" aria-label="anchor" href="#%E6%A0%B8%E5%BF%83%E5%87%BD%E6%95%B0"></a></h2>
-<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/socimh/tidystata" class="external-link">tidystata</a></span><span class="op">)</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://dplyr.tidyverse.org" class="external-link">dplyr</a></span><span class="op">)</span></span></code></pre></div>
-<div class="section level3">
-<h3 id="findit查找-stata-命令对应的-r-代码">findit()：查找 Stata 命令对应的 R 代码<a class="anchor" aria-label="anchor" href="#findit%E6%9F%A5%E6%89%BE-stata-%E5%91%BD%E4%BB%A4%E5%AF%B9%E5%BA%94%E7%9A%84-r-%E4%BB%A3%E7%A0%81"></a></h3>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="reference/findit.html">findit</a></span><span class="op">(</span><span class="va">reg</span>, <span class="va">robust</span><span class="op">)</span></span>
-<span><span class="co">#&gt; # Heteroskedasticity-robust standard errors [fixest]</span></span>
-<span><span class="co">#&gt; Stata: regress y x1 x2, robust</span></span>
-<span><span class="co">#&gt; R:     fixest::feols(y ~ x1 + x2, data = data, vcov = "hetero")</span></span>
-<span><span class="co">#&gt; # Note: Match fixest covariance small-sample corrections and singleton handling with Stata; the same formula does not guarantee identical standard errors or retained observations.</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; # 17 broader regress examples. Browse the family: findit(regress)</span></span>
-<span></span>
-<span><span class="fu"><a href="reference/findit.html">findit</a></span><span class="op">(</span><span class="st">"egen rowmean"</span><span class="op">)</span></span>
-<span><span class="co">#&gt; # Average available values across columns [tidystata]</span></span>
-<span><span class="co">#&gt; Stata: egen z = rowmean(x y)</span></span>
-<span><span class="co">#&gt; R:     mutate(data, z = row_mean(x, y))</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; # 70 broader egen examples. Browse the family: findit(egen)</span></span></code></pre></div>
-<p><code><a href="reference/findit.html">findit()</a></code> 会推荐 R 中对应的函数。一般查询（如 <code>findit(egen)</code>）会列出相关操作，而更具体的查询则会返回针对性的推荐结果。也可以直接输入完整的 Stata 命令，例如 <code>findit("tab sex region, row")</code>。</p>
-<p>完整的命令对照表请参阅<a href="https://socimh.github.io/tidystata/articles/coming-from-stata-zh.html">从 Stata 转向 R</a>。</p>
-</div>
 <div class="section level3">
 <h3 id="codebook描述每个变量">codebook()：描述每个变量<a class="anchor" aria-label="anchor" href="#codebook%E6%8F%8F%E8%BF%B0%E6%AF%8F%E4%B8%AA%E5%8F%98%E9%87%8F"></a></h3>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
@@ -97,15 +81,15 @@
 <span><span class="co">#&gt; 4 lexp      Life expectancy at birth double          68      0     0        20</span></span>
 <span><span class="co">#&gt; 5 gnppc     GNP per capita           double          67      1     1.47     64</span></span>
 <span><span class="co">#&gt; 6 safewater Safe water               double          54     14    20.6      32</span></span></code></pre></div>
-<p><code><a href="reference/codebook.html">codebook()</a></code> 默认显示缺失值数量和百分比。使用 <code>profile_data(lifeexp)</code> 按变量类型汇总。</p>
+<p><code><a href="reference/codebook.html">codebook()</a></code> 默认显示缺失值数量和百分比。使用 <code>codebook(lifeexp, .detail = TRUE)</code> 按变量类型增加相应的统计量。</p>
 </div>
 <div class="section level3">
 <h3 id="summ汇总统计">summ()：汇总统计<a class="anchor" aria-label="anchor" href="#summ%E6%B1%87%E6%80%BB%E7%BB%9F%E8%AE%A1"></a></h3>
-<p><code>lexp:safewater</code> 选择从 <code>lexp</code> 到 <code>safewater</code> 的三个连续变量，包括两端；也可以使用 <code><a href="https://tidyselect.r-lib.org/reference/starts_with.html" class="external-link">ends_with()</a></code>、<code><a href="https://tidyselect.r-lib.org/reference/starts_with.html" class="external-link">matches()</a></code> 等 tidyselect 函数或 Stata 风格的 <code><a href="reference/varlist.html">varlist()</a></code>。</p>
+<p><code>lexp:safewater</code> 选择从 <code>lexp</code> 到 <code>safewater</code> 的三个连续变量，包括两端。也可以使用 <code><a href="https://tidyselect.r-lib.org/reference/starts_with.html" class="external-link">ends_with()</a></code>、<code><a href="https://tidyselect.r-lib.org/reference/starts_with.html" class="external-link">matches()</a></code> 等 tidyselect 函数。</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="reference/summ.html">summ</a></span><span class="op">(</span><span class="va">lifeexp</span>, <span class="va">lexp</span><span class="op">:</span><span class="va">safewater</span>, .by <span class="op">=</span> <span class="va">region</span><span class="op">)</span></span>
 <span><span class="co">#&gt; # A tibble: 9 x 9</span></span>
-<span><span class="co">#&gt;   region               name      type      n unique   min    mean       sd   max</span></span>
+<span><span class="co">#&gt;   region               variable  type      n unique   min    mean       sd   max</span></span>
 <span><span class="co">#&gt;   &lt;dbl+lbl&gt;            &lt;chr&gt;     &lt;chr&gt; &lt;int&gt;  &lt;int&gt; &lt;dbl&gt;   &lt;dbl&gt;    &lt;dbl&gt; &lt;dbl&gt;</span></span>
 <span><span class="co">#&gt; 1 1 [Europe &amp; C. Asia] lexp      dbl      44     17    62    72.5     4.95    79</span></span>
 <span><span class="co">#&gt; 2 1 [Europe &amp; C. Asia] gnppc     dbl      43     42   170 11284.  12920.   46650</span></span>
@@ -152,8 +136,8 @@
 <span><span class="co">#&gt;   &lt;lgl&gt; &lt;int&gt;   &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt;     &lt;dbl&gt;</span></span>
 <span><span class="co">#&gt; 1 FALSE    21    30.9  30.9  30.9      30.9</span></span>
 <span><span class="co">#&gt; 2 TRUE     47    69.1 100    69.1     100</span></span></code></pre></div>
-<p><code><a href="reference/tab.html">tab2()</a></code> 将联合频数排列成交叉表，地区为行，预期寿命类别为列。 使用 <code>fre2(lifeexp_tab, region, lexp_70, .pct = "row")</code> 查看行百分比。 用 <code>.drop = FALSE</code> 保留未出现的类别，用 <code>.fisher = TRUE</code> 对二乘二列联表进行精确检验。 对于多选题，<code>mrtab(d, q1:q5)</code> 分别计算占受访者和占全部选择次数的百分比。 默认只统计至少选择一项的受访者。若要计入已作答但未选择任何选项的人，请设置 <code>.include = TRUE</code>。</p>
-<p><code><a href="reference/tab.html">tab()</a></code> 和 <code><a href="reference/tab.html">tab2()</a></code> 默认保留缺失回答，对应 Stata 的 <code>tabulate, missing</code>。设置 <code>.missing = FALSE</code> 仅统计完整观测。频数权重必须是整数，权重为零的观测不参与计算。 <code><a href="reference/summ.html">summ()</a></code> 返回未经缩放的中位绝对偏差，与 <code>egen mad()</code> 一致。</p>
+<p><code><a href="reference/tab.html">tab2()</a></code> 将联合频数排列成交叉表，地区为行，预期寿命类别为列。 使用 <code>fre2(lifeexp_tab, region, lexp_70, .pct = "row")</code> 查看行百分比。 用 <code>.drop = FALSE</code> 保留未出现的类别，用 <code>.exact = TRUE</code> 对二乘二列联表进行精确检验。 对于多选题，<code>mrtab(d, q1:q5)</code> 分别计算占受访者和占全部选择次数的百分比。 默认只统计至少选择一项的受访者。若要计入已作答但未选择任何选项的人，请设置 <code>.include = TRUE</code>。</p>
+<p><code><a href="reference/tab.html">tab()</a></code> 和 <code><a href="reference/tab.html">tab2()</a></code> 默认保留缺失回答。设置 <code>.missing = FALSE</code> 仅统计完整观测。频数权重必须是整数，权重为零的观测不参与计算。</p>
 <div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="reference/tab.html">tab2</a></span><span class="op">(</span><span class="va">lifeexp_tab</span>, <span class="va">region</span><span class="op">:</span><span class="va">lexp_70</span><span class="op">)</span></span>
 <span><span class="co">#&gt; # A tibble: 3 x 3</span></span>
@@ -177,6 +161,28 @@
 <span><span class="co">#&gt; # ... 14 rows omitted between displayed positions; use print(x, n = Inf) to</span></span>
 <span><span class="co">#&gt; # show all rows.</span></span></code></pre></div>
 </div>
+</div>
+<div class="section level2">
+<h2 id="兼容性">兼容性<a class="anchor" aria-label="anchor" href="#%E5%85%BC%E5%AE%B9%E6%80%A7"></a></h2>
+<p>从 0.5.0 版开始，更新 tidystata 后，原有代码应当可以继续运行。函数名、参数名、默认值和结果列名保持不变。 如果确实需要替换，旧写法会继续可用并给出警告，至少保留一个版本。对错误结果的修正会列在<a href="https://socimh.github.io/tidystata/news/">更新日志</a>中。</p>
+<p>部分操作沿用 Stata 的计算约定。频数表默认保留缺失回答，对应 <code>tabulate, missing</code>。<code><a href="reference/summ.html">summ()</a></code> 返回未经缩放的中位绝对偏差，与 <code>egen mad()</code> 一致。可以用 <code><a href="reference/varlist.html">varlist()</a></code> 按 Stata 的变量列表语法选列。</p>
+<p><code><a href="reference/findit.html">findit()</a></code> 为 Stata 命令推荐对应的 R 函数。</p>
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="reference/findit.html">findit</a></span><span class="op">(</span><span class="va">reg</span>, <span class="va">robust</span><span class="op">)</span></span></code></pre></div>
+<div class="sourceCode" id="cb12"><pre class="sourceCode R"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" tabindex="-1"></a><span class="co"># Heteroskedasticity-robust standard errors [fixest]</span></span>
+<span id="cb12-2"><a href="#cb12-2" tabindex="-1"></a>Stata<span class="sc">:</span> regress y x1 x2, robust</span>
+<span id="cb12-3"><a href="#cb12-3" tabindex="-1"></a>R<span class="sc">:</span>     fixest<span class="sc">::</span><span class="fu">feols</span>(y <span class="sc">~</span> x1 <span class="sc">+</span> x2, <span class="at">data =</span> data, <span class="at">vcov =</span> <span class="st">"hetero"</span>)</span>
+<span id="cb12-4"><a href="#cb12-4" tabindex="-1"></a><span class="co"># Note: Match fixest covariance small-sample corrections and singleton handling with Stata; the same formula does not guarantee identical standard errors or retained observations.</span></span>
+<span id="cb12-5"><a href="#cb12-5" tabindex="-1"></a></span>
+<span id="cb12-6"><a href="#cb12-6" tabindex="-1"></a><span class="co"># 17 broader regress examples. Browse the family: findit(regress)</span></span></code></pre></div>
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="reference/findit.html">findit</a></span><span class="op">(</span><span class="st">"egen rowmean"</span><span class="op">)</span></span></code></pre></div>
+<div class="sourceCode" id="cb14"><pre class="sourceCode R"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" tabindex="-1"></a><span class="co"># Average available values across columns [tidystata]</span></span>
+<span id="cb14-2"><a href="#cb14-2" tabindex="-1"></a>Stata<span class="sc">:</span> egen z <span class="ot">=</span> <span class="fu">rowmean</span>(x y)</span>
+<span id="cb14-3"><a href="#cb14-3" tabindex="-1"></a>R<span class="sc">:</span>     <span class="fu">mutate</span>(data, <span class="at">z =</span> <span class="fu">row_mean</span>(x, y))</span>
+<span id="cb14-4"><a href="#cb14-4" tabindex="-1"></a></span>
+<span id="cb14-5"><a href="#cb14-5" tabindex="-1"></a><span class="co"># 70 broader egen examples. Browse the family: findit(egen)</span></span></code></pre></div>
+<p>一般查询（如 <code>findit(egen)</code>）会列出相关操作。也可以直接输入完整的命令， 例如 <code>findit("tab sex region, row")</code>。完整的命令对照表请参阅 <a href="https://socimh.github.io/tidystata/articles/coming-from-stata-zh.html">从 Stata 转向 R</a>。</p>
 </div>
 <div class="section level2">
 <h2 id="了解更多">了解更多<a class="anchor" aria-label="anchor" href="#%E4%BA%86%E8%A7%A3%E6%9B%B4%E5%A4%9A"></a></h2>

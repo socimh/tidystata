@@ -47,12 +47,10 @@ codebook(responses)
 misstable(responses, choice, arm, .patterns = TRUE)
 ```
 
-    ## # A tibble: 3 × 4
-    ##   choice   arm     n percent
-    ##    <int> <int> <int>   <dbl>
-    ## 1      1     1     8      80
-    ## 2      0     1     1      10
-    ## 3      0     0     1      10
+    ##   choice arm n percent
+    ## 1      1   1 8      80
+    ## 2      0   1 1      10
+    ## 3      0   0 1      10
 
 For this comparison we use the same eight complete records for **every**
 estimate, including the means. This excludes the only observation in PSU

@@ -111,12 +111,10 @@ artificial score makes the arithmetic easy to check.</p>
 <span><span class="co">## 6  stratum  double 10      0        0      2</span></span></code></pre>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/misstable.html">misstable</a></span><span class="op">(</span><span class="va">responses</span>, <span class="va">choice</span>, <span class="va">arm</span>, .patterns <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
-<pre><code><span><span class="co">## <span style="color: #949494;"># A tibble: 3 × 4</span></span></span>
-<span><span class="co">##   choice   arm     n percent</span></span>
-<span><span class="co">##    <span style="color: #949494; font-style: italic;">&lt;int&gt;</span> <span style="color: #949494; font-style: italic;">&lt;int&gt;</span> <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span></span>
-<span><span class="co">## <span style="color: #BCBCBC;">1</span>      1     1     8      80</span></span>
-<span><span class="co">## <span style="color: #BCBCBC;">2</span>      0     1     1      10</span></span>
-<span><span class="co">## <span style="color: #BCBCBC;">3</span>      0     0     1      10</span></span></code></pre>
+<pre><code><span><span class="co">##   choice arm n percent</span></span>
+<span><span class="co">## 1      1   1 8      80</span></span>
+<span><span class="co">## 2      0   1 1      10</span></span>
+<span><span class="co">## 3      0   0 1      10</span></span></code></pre>
 <p>For this comparison we use the same eight complete records for
 <strong>every</strong> estimate, including the means. This excludes the
 only observation in PSU 6. The remaining five PSUs in two strata give

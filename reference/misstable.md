@@ -47,11 +47,12 @@ misstable(.data, ..., .by = NULL, .patterns = FALSE, .all = FALSE)
 
 ## Value
 
-An ungrouped tibble with any grouping keys and:
+An ungrouped table in the input's table class, with any grouping keys
+and:
 
 - By default, one row per checked variable and group, with `variable`,
-  `miss_n` (missing count), `miss_pct` (missing percentage), and
-  `valid_n` (observed count). No checked variables gives zero rows.
+  `miss_n` (missing count), `miss_pct` (missing percentage), and `n`
+  (observed count). No checked variables gives zero rows.
 
 - With `.patterns = TRUE`, one row per observed pattern and group, with
   a `1` (observed) or `0` (missing) column per checked variable, plus
@@ -98,7 +99,6 @@ Other inspection functions:
 [`browse()`](https://socimh.github.io/tidystata/reference/browse.md),
 [`codebook()`](https://socimh.github.io/tidystata/reference/codebook.md),
 [`names`](https://socimh.github.io/tidystata/reference/names.md),
-[`profile_data()`](https://socimh.github.io/tidystata/reference/profile_data.md),
 [`var_type()`](https://socimh.github.io/tidystata/reference/var_type.md),
 [`variables()`](https://socimh.github.io/tidystata/reference/variables.md)
 
@@ -108,21 +108,21 @@ Other inspection functions:
 # Summarize missing values
 misstable(lifeexp)
 #> # A tibble: 2 × 4
-#>   variable  miss_n miss_pct valid_n
-#>   <chr>      <int>    <dbl>   <int>
-#> 1 gnppc          1     1.47      67
-#> 2 safewater     14    20.6       54
+#>   variable  miss_n miss_pct     n
+#>   <chr>      <int>    <dbl> <int>
+#> 1 gnppc          1     1.47    67
+#> 2 safewater     14    20.6     54
 
 misstable(lifeexp, .all = TRUE)
 #> # A tibble: 6 × 4
-#>   variable  miss_n miss_pct valid_n
-#>   <chr>      <int>    <dbl>   <int>
-#> 1 region         0     0         68
-#> 2 country        0     0         68
-#> 3 popgrowth      0     0         68
-#> 4 lexp           0     0         68
-#> 5 gnppc          1     1.47      67
-#> 6 safewater     14    20.6       54
+#>   variable  miss_n miss_pct     n
+#>   <chr>      <int>    <dbl> <int>
+#> 1 region         0     0       68
+#> 2 country        0     0       68
+#> 3 popgrowth      0     0       68
+#> 4 lexp           0     0       68
+#> 5 gnppc          1     1.47    67
+#> 6 safewater     14    20.6     54
 
 # Tabulate missingness patterns
 misstable(lifeexp, .patterns = TRUE)
@@ -136,20 +136,20 @@ misstable(lifeexp, .patterns = TRUE)
 # Select variables and group observations
 misstable(lifeexp, gnppc, safewater, .by = region)
 #> # A tibble: 6 × 5
-#>   region               variable  miss_n miss_pct valid_n
-#>   <dbl+lbl>            <chr>      <int>    <dbl>   <int>
-#> 1 1 [Europe & C. Asia] gnppc          1     2.27      43
-#> 2 1 [Europe & C. Asia] safewater      2     4.55      42
-#> 3 2 [North America]    gnppc          0     0         14
-#> 4 2 [North America]    safewater      8    57.1        6
-#> 5 3 [South America]    gnppc          0     0         10
-#> 6 3 [South America]    safewater      4    40          6
+#>   region               variable  miss_n miss_pct     n
+#>   <dbl+lbl>            <chr>      <int>    <dbl> <int>
+#> 1 1 [Europe & C. Asia] gnppc          1     2.27    43
+#> 2 1 [Europe & C. Asia] safewater      2     4.55    42
+#> 3 2 [North America]    gnppc          0     0       14
+#> 4 2 [North America]    safewater      8    57.1      6
+#> 5 3 [South America]    gnppc          0     0       10
+#> 6 3 [South America]    safewater      4    40        6
 
 # Check an existing column alongside a computed column
 misstable(lifeexp, gnppc, water_share = safewater / 100, .all = TRUE)
 #> # A tibble: 2 × 4
-#>   variable    miss_n miss_pct valid_n
-#>   <chr>        <int>    <dbl>   <int>
-#> 1 gnppc            1     1.47      67
-#> 2 water_share     14    20.6       54
+#>   variable    miss_n miss_pct     n
+#>   <chr>        <int>    <dbl> <int>
+#> 1 gnppc            1     1.47    67
+#> 2 water_share     14    20.6     54
 ```

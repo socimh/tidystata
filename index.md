@@ -1,30 +1,41 @@
 # tidystata
 
-[tidystata](https://socimh.github.io/tidystata/) brings Stata-style data
-exploration and preparation to R. Inspect variables, summarise
-measurements, tabulate categories and prepare new columns. Select
-variables with tidyselect helpers and calculate by group with `.by`. The
-resulting tables work with ordinary R tools for filtering, joining and
-plotting.
+[tidystata](https://socimh.github.io/tidystata/) provides short R
+commands for inspecting variables, summarizing measurements, tabulating
+categories, and preparing new columns. Select variables with tidyselect
+helpers and calculate by group with `.by`. Use the resulting tables for
+filtering, joining, and plotting.
 
 [中文介绍](https://github.com/socimh/tidystata/blob/master/README.zh.md)
 
 ## Installation
 
-The easiest way to install the stable release is from
-[CRAN](https://CRAN.R-project.org/package=tidystata):
+The examples below need tidystata **0.5.0** or later. Check your version
+with `packageVersion("tidystata")`. Earlier versions can interpret new
+arguments such as `.missing` and `.min_n` as data columns, which can
+change the results without a warning.
+
+**Release on [CRAN](https://CRAN.R-project.org/package=tidystata)**
 
 ``` r
 
 install.packages("tidystata")
 ```
 
-For the development version from GitHub:
+**Development version on GitHub**
 
 ``` r
 
 # install.packages("pak")
 pak::pak("socimh/tidystata")
+```
+
+Development builds can share a version number. Before using `.min_n` to
+score a scale, check that your installed build supports it.
+
+``` r
+
+stopifnot(".min_n" %in% names(formals(tidystata::row_mean)))
 ```
 
 ## Core functions
@@ -34,36 +45,6 @@ pak::pak("socimh/tidystata")
 library(tidystata)
 library(dplyr)
 ```
-
-### findit(): find the R equivalent of a Stata command
-
-``` r
-
-findit(reg, robust)
-#> # Heteroskedasticity-robust standard errors [fixest]
-#> Stata: regress y x1 x2, robust
-#> R:     fixest::feols(y ~ x1 + x2, data = data, vcov = "hetero")
-#> # Note: Match fixest covariance small-sample corrections and singleton handling with Stata; the same formula does not guarantee identical standard errors or retained observations.
-#> 
-#> # 17 broader regress examples. Browse the family: findit(regress)
-
-findit("egen rowmean")
-#> # Average available values across columns [tidystata]
-#> Stata: egen z = rowmean(x y)
-#> R:     mutate(data, z = row_mean(x, y))
-#> 
-#> # 70 broader egen examples. Browse the family: findit(egen)
-```
-
-[`findit()`](https://socimh.github.io/tidystata/reference/findit.md)
-recommends matching R functions. A general query such as `findit(egen)`
-lists related operations, while a more specific query returns targeted
-recommendations. You can also enter a complete Stata command, such as
-`findit("tab sex region, row")`.
-
-See [Coming from
-Stata](https://socimh.github.io/tidystata/articles/coming-from-stata.html)
-for the full command reference.
 
 ### codebook(): describe every variable
 
@@ -82,8 +63,9 @@ codebook(lifeexp)
 ```
 
 [`codebook()`](https://socimh.github.io/tidystata/reference/codebook.md)
-includes missing counts and percentages. Use `profile_data(lifeexp)` for
-a summary tailored to each column’s type.
+includes missing counts and percentages. Use
+`codebook(lifeexp, .detail = TRUE)` to add statistics that suit each
+column’s type.
 
 ### summ(): summary statistics
 
@@ -92,16 +74,14 @@ through `safewater`, including both endpoints. Other tidyselect helpers
 such as
 [`ends_with()`](https://tidyselect.r-lib.org/reference/starts_with.html)
 and
-[`matches()`](https://tidyselect.r-lib.org/reference/starts_with.html),
-or a Stata-style
-[`varlist()`](https://socimh.github.io/tidystata/reference/varlist.md),
+[`matches()`](https://tidyselect.r-lib.org/reference/starts_with.html)
 also work.
 
 ``` r
 
 summ(lifeexp, lexp:safewater, .by = region)
 #> # A tibble: 9 x 9
-#>   region               name      type      n unique   min    mean       sd   max
+#>   region               variable  type      n unique   min    mean       sd   max
 #>   <dbl+lbl>            <chr>     <chr> <int>  <int> <dbl>   <dbl>    <dbl> <dbl>
 #> 1 1 [Europe & C. Asia] lexp      dbl      44     17    62    72.5     4.95    79
 #> 2 1 [Europe & C. Asia] gnppc     dbl      43     42   170 11284.  12920.   46650
@@ -224,7 +204,7 @@ tab(lifeexp, lexp) |> print_interval()
 
 For row percentages use
 `fre2(lifeexp_tab, region, lexp_70, .pct = "row")`. Use `.drop = FALSE`
-to retain unused categories, or `.fisher = TRUE` for an exact test on a
+to retain unused categories, or `.exact = TRUE` for an exact test on a
 two-by-two table. For select-all questions, `mrtab(d, q1:q5)` reports
 percentages of respondents and of selections. Its default denominator
 counts people who selected at least one option. Use `.include = TRUE` to
@@ -232,11 +212,60 @@ count people who answered but selected none.
 
 [`tab()`](https://socimh.github.io/tidystata/reference/tab.md) and
 [`tab2()`](https://socimh.github.io/tidystata/reference/tab.md) include
-missing responses, as in Stata’s `tabulate, missing`. Set
-`.missing = FALSE` for a complete-case table. Frequency weights must be
-integers. Zero weights exclude observations.
-[`summ()`](https://socimh.github.io/tidystata/reference/summ.md) reports
-raw median absolute deviation, as in `egen mad()`.
+missing responses by default. Set `.missing = FALSE` for a complete-case
+table. Frequency weights must be integers. Zero weights exclude
+observations.
+
+## Compatibility
+
+From version 0.5.0, code that uses tidystata should keep working after
+an update. Function names, arguments, default values and result columns
+stay as they are. If one has to be replaced, the old form keeps working
+with a warning for at least one release. Corrections to wrong results
+are listed in the [news](https://socimh.github.io/tidystata/news/).
+
+Selected operations follow Stata conventions. The default frequency
+tables retain missing responses, as in `tabulate, missing`. The
+[`summ()`](https://socimh.github.io/tidystata/reference/summ.md)
+function reports raw median absolute deviation as in `egen mad()`. Use
+[`varlist()`](https://socimh.github.io/tidystata/reference/varlist.md)
+to select columns with Stata-style variable lists.
+
+[`findit()`](https://socimh.github.io/tidystata/reference/findit.md)
+recommends matching R functions for Stata commands.
+
+``` r
+
+findit(reg, robust)
+```
+
+``` R
+# Heteroskedasticity-robust standard errors [fixest]
+Stata: regress y x1 x2, robust
+R:     fixest::feols(y ~ x1 + x2, data = data, vcov = "hetero")
+# Note: Match fixest covariance small-sample corrections and singleton handling with Stata; the same formula does not guarantee identical standard errors or retained observations.
+
+# 17 broader regress examples. Browse the family: findit(regress)
+```
+
+``` r
+
+findit("egen rowmean")
+```
+
+``` R
+# Average available values across columns [tidystata]
+Stata: egen z = rowmean(x y)
+R:     mutate(data, z = row_mean(x, y))
+
+# 70 broader egen examples. Browse the family: findit(egen)
+```
+
+A general query such as `findit(egen)` lists related operations. You can
+also enter a complete command, such as `findit("tab sex region, row")`.
+See [Coming from
+Stata](https://socimh.github.io/tidystata/articles/coming-from-stata.html)
+for the full command reference.
 
 ## Learn more
 

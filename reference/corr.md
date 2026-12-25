@@ -124,7 +124,7 @@ spearman(
 
 ## Value
 
-An ungrouped tibble with:
+An ungrouped table in the input's table class, with:
 
 - By default, one row per distinct variable pair and group, with
   grouping keys, `var1`, `var2`, `r` (Pearson correlation or Spearman's

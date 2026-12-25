@@ -122,9 +122,9 @@ with <code>method = "rank"</code>.</p></dd>
 
 
 <dt id="arg-breaks">breaks<a class="anchor" aria-label="anchor" href="#arg-breaks"></a></dt>
-<dd><p>For <code>cut_breaks()</code>, two or more increasing boundaries define
-the covered range. A single number is an interior cutpoint. <code>NULL</code> uses
-the median as an interior cutpoint.</p></dd>
+<dd><p>For <code>cut_breaks()</code>, two or more strictly increasing boundaries
+define the covered range. A single number is an interior cutpoint. <code>NULL</code>
+uses the median as an interior cutpoint.</p></dd>
 
 
 <dt id="arg-right">right<a class="anchor" aria-label="anchor" href="#arg-right"></a></dt>
@@ -135,9 +135,10 @@ intervals spanning the data, including the minimum.</p></dd>
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>Numeric lower endpoints for explicit left-closed boundaries,
-integer codes when requested or in grouped quantile mode, and an
-ordered factor for labelled results. Missing positions are preserved.</p>
+    <p>An ordered factor of interval labels by default. Integer codes
+with <code>labels = FALSE</code> or in grouped quantile mode, and numeric lower
+endpoints with <code>labels = NULL</code> for explicit left-closed boundaries.
+Missing positions are preserved.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -159,14 +160,18 @@ point, regardless of <code>options(OutDec)</code>, to avoid ambiguity with comma
 Because those labels cannot be combined, <code>cut_quantile()</code> defaults to integer
 codes, like Stata's <code>xtile, by()</code>; <code>labels = TRUE</code> requests labels explicitly.
 <code>cut_length()</code> and the single-cutpoint convenience in <code>cut_breaks()</code>
-produce ordered factors by default.</p>
+produce ordered factors by default. Their levels can differ by group and
+then cannot be combined; use <code>labels = FALSE</code> for integer codes.</p>
 <p><strong>Limits and interval endpoints</strong></p>
 <p>Quantile mode accepts 2 through the input length plus one groups. When
 weighted, the limit counts rows with positive weights. As in Stata,
 missing measurements can count toward the limit but receive no group code
 and do not enter the cutpoint calculation. A constant occupies group 1.
 Empty and all-missing quantile
-inputs are rejected. Equal-width intervals require finite, varying values.
+inputs are rejected. <code>cut_length()</code> and <code>cut_breaks()</code> also reject
+all-missing inputs, even with explicit boundaries, including an
+all-missing group in grouped <code><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">dplyr::mutate()</a></code>. Equal-width intervals
+require finite, varying values.
 With explicit left-closed boundaries, values below the first boundary or
 at or above the final boundary receive missing results.</p>
     </div>

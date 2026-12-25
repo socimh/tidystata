@@ -100,8 +100,9 @@ tabstat(
 
 - .name:
 
-  If `TRUE`, always include the `name` column. By default, it is omitted
-  when exactly one variable is summarised.
+  If `TRUE`, always include the `variable` column, which holds the
+  variable names. By default, it is omitted when exactly one variable is
+  summarised.
 
 - .type:
 
@@ -141,7 +142,7 @@ tabstat(
 ## Value
 
 An ungrouped table, or a list of tables, with one row per variable and
-group. Each table contains grouping keys (if any), `name` (when
+group. Each table contains grouping keys (if any), `variable` (when
 applicable), `type`, and the selected statistics.
 
 By default, `summ()` returns `n`, `unique`, `min`, `mean`, `sd`, and
@@ -173,9 +174,8 @@ are supplied.
 
 - `miss_n`: Number of missing values (alias: `missing`).
 
-- `valid_pct`: Proportion of rows with a non-missing value, between 0
-  and 1; `n / (n + miss_n)` without weights. It is **not** multiplied by
-  100.
+- `valid_pct`: Percentage of rows with a non-missing value, from 0 to
+  100; `100 * n / (n + miss_n)` without weights.
 
 **Location and totals**
 
@@ -257,7 +257,9 @@ values.
 
 - **Totals and counts:** `sum` is `sum(w * x)` using the *original*,
   unrescaled weights, even for analytic weights. `unique`, `miss_n`, and
-  `valid_pct` continue to use unweighted row counts.
+  `valid_pct` use unweighted counts of rows with positive weights. Rows
+  with zero weights are removed first, so a `.by` group whose weights
+  are all zero is omitted.
 
 The reported `se` is descriptive and does not account for a complex
 survey design. For survey inference, use functions such as
@@ -297,7 +299,7 @@ summ(lifeexp)
 #> country is non-numeric and thus removed.
 #> region is a labelled variable (*).
 #> # A tibble: 5 × 8
-#>   name      type        n unique   min     mean        sd     max
+#>   variable  type        n unique   min     mean        sd     max
 #>   <chr>     <chr>   <int>  <int> <dbl>    <dbl>     <dbl>   <dbl>
 #> 1 *region   dbl+lbl    68      3   1      1.5       0.743     3  
 #> 2 popgrowth dbl        68     32  -2.5    0.553     1.06      2.6
@@ -308,7 +310,7 @@ summ(lifeexp)
 summ(lifeexp, .by = region)
 #> country is non-numeric and thus removed.
 #> # A tibble: 12 × 9
-#>    region               name     type      n unique   min    mean      sd    max
+#>    region               variable type      n unique   min    mean      sd    max
 #>    <dbl+lbl>            <chr>    <chr> <int>  <int> <dbl>   <dbl>   <dbl>  <dbl>
 #>  1 1 [Europe & C. Asia] popgrow… dbl      44     25  -2.5 7.05e-2 9.10e-1 1.8 e0
 #>  2 1 [Europe & C. Asia] lexp     dbl      44     17  62   7.25e+1 4.95e+0 7.9 e1
@@ -326,7 +328,7 @@ summ(lifeexp, .by = region)
 tabstat(lifeexp, .by = region)
 #> country is non-numeric and thus removed.
 #> # A tibble: 12 × 4
-#>    region               name      type        mean
+#>    region               variable  type        mean
 #>    <dbl+lbl>            <chr>     <chr>      <dbl>
 #>  1 1 [Europe & C. Asia] popgrowth dbl       0.0705
 #>  2 1 [Europe & C. Asia] lexp      dbl      72.5   
@@ -362,7 +364,7 @@ lifeexp |>
     .stat = c("n", "mean", "sd", "p50")
   )
 #> # A tibble: 12 × 7
-#>    region               name      type      n       mean        sd     p50
+#>    region               variable  type      n       mean        sd     p50
 #>    <dbl+lbl>            <chr>     <chr> <int>      <dbl>     <dbl>   <dbl>
 #>  1 1 [Europe & C. Asia] popgrowth dbl      44     0.0705     0.910    0.1 
 #>  2 1 [Europe & C. Asia] lexp      dbl      44    72.5        4.95    72.5 
@@ -381,7 +383,7 @@ lifeexp |>
 summ(lifeexp, .by = region, .missing = FALSE)
 #> country is non-numeric and thus removed.
 #> # A tibble: 12 × 9
-#>    region               name     type      n unique   min    mean      sd    max
+#>    region               variable type      n unique   min    mean      sd    max
 #>    <dbl+lbl>            <chr>    <chr> <int>  <int> <dbl>   <dbl>   <dbl>  <dbl>
 #>  1 1 [Europe & C. Asia] popgrow… dbl      44     25  -2.5 7.05e-2 9.10e-1 1.8 e0
 #>  2 1 [Europe & C. Asia] lexp     dbl      44     17  62   7.25e+1 4.95e+0 7.9 e1
@@ -399,7 +401,7 @@ summ(lifeexp, .by = region, .missing = FALSE)
 # Summarise existing and computed columns together
 summ(lifeexp, lexp, gnppc_thousands = gnppc / 1000, .by = region)
 #> # A tibble: 6 × 9
-#>   region               name           type      n unique   min  mean    sd   max
+#>   region               variable       type      n unique   min  mean    sd   max
 #>   <dbl+lbl>            <chr>          <chr> <int>  <int> <dbl> <dbl> <dbl> <dbl>
 #> 1 1 [Europe & C. Asia] lexp           dbl      44     17 62    72.5   4.95 79   
 #> 2 1 [Europe & C. Asia] gnppc_thousan… dbl      43     42  0.17 11.3  12.9  46.6 
@@ -410,7 +412,7 @@ summ(lifeexp, lexp, gnppc_thousands = gnppc / 1000, .by = region)
 
 tabstat(lifeexp, lexp, gnppc_thousands = gnppc / 1000)
 #> # A tibble: 2 × 3
-#>   name            type   mean
+#>   variable        type   mean
 #>   <chr>           <chr> <dbl>
 #> 1 lexp            dbl   71.7 
 #> 2 gnppc_thousands dbl    9.14
@@ -421,30 +423,30 @@ summ(mixed, .type = "list")
 #> A list is returned as statistics are heterogeneous.
 #> $numeric
 #> # A tibble: 1 × 8
-#>   name  type      n unique   min  mean    sd   max
-#>   <chr> <chr> <int>  <int> <dbl> <dbl> <dbl> <dbl>
-#> 1 x     dbl       2      2     1     2  1.41     3
+#>   variable type      n unique   min  mean    sd   max
+#>   <chr>    <chr> <int>  <int> <dbl> <dbl> <dbl> <dbl>
+#> 1 x        dbl       2      2     1     2  1.41     3
 #> 
 #> $date
 #> # A tibble: 1 × 8
-#>   name  type      n unique mean       sd             min        max       
-#>   <chr> <chr> <int>  <int> <chr>      <drtn>         <chr>      <chr>     
-#> 1 day   date      2      2 2024-01-01 0.7071068 days 2024-01-01 2024-01-02
+#>   variable type      n unique min        mean       sd             max       
+#>   <chr>    <chr> <int>  <int> <chr>      <chr>      <drtn>         <chr>     
+#> 1 day      date      2      2 2024-01-01 2024-01-01 0.7071068 days 2024-01-02
 #> 
 
 # Combine numeric and calendar summaries in one tibble
 summ(mixed, .type = "tibble")
 #> # A tibble: 2 × 8
-#>   name  type            n unique min        mean          sd max       
-#>   <chr> <chr>       <int>  <int> <chr>      <chr>      <dbl> <chr>     
-#> 1 x     dbl             2      2 1          2          1.41  3         
-#> 2 day   date [days]     2      2 2024-01-01 2024-01-01 0.707 2024-01-02
+#>   variable type            n unique min        mean          sd max       
+#>   <chr>    <chr>       <int>  <int> <chr>      <chr>      <dbl> <chr>     
+#> 1 x        dbl             2      2 1          2          1.41  3         
+#> 2 day      date [days]     2      2 2024-01-01 2024-01-01 0.707 2024-01-02
 
 # Preserve a variable name when starting from a vector
 scores <- c(4, 6, NA, 8)
 tibble::tibble(score = scores) |> summ(.name = TRUE)
 #> # A tibble: 1 × 8
-#>   name  type      n unique   min  mean    sd   max
-#>   <chr> <chr> <int>  <int> <dbl> <dbl> <dbl> <dbl>
-#> 1 score dbl       3      3     4     6     2     8
+#>   variable type      n unique   min  mean    sd   max
+#>   <chr>    <chr> <int>  <int> <dbl> <dbl> <dbl> <dbl>
+#> 1 score    dbl       3      3     4     6     2     8
 ```

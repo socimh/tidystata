@@ -52,7 +52,7 @@ labels of a dataset or selected columns.</p>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">codebook</span><span class="op">(</span><span class="va">.data</span>, <span class="va">...</span>, .detail <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">codebook</span><span class="op">(</span><span class="va">.data</span>, <span class="va">...</span>, .detail <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -71,17 +71,18 @@ expressions can be mixed. Omit to include all columns.</p></dd>
 
 
 <dt id="arg--detail">.detail<a class="anchor" aria-label="anchor" href="#arg--detail"></a></dt>
-<dd><p>Include <code>miss_n</code> and <code>miss_pct</code> (0–100) before <code>unique</code>.
-Defaults to <code>TRUE</code>.
-The percentage is missing for zero rows.</p></dd>
+<dd><p>If <code>TRUE</code>, add statistics that suit each variable's type, as
+described under Detailed statistics. Defaults to <code>FALSE</code>.</p></dd>
 
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>An ungrouped table with one row per selected variable, in selection
 order, with <code>variable</code>, <code>type</code>, <code>n</code> (observed values), <code>miss_n</code>,
-<code>miss_pct</code>, and <code>unique</code> (distinct observed values). A <code>label</code> column is included when labels are
-available. Empty or entirely missing columns have zero counts; selecting no
+<code>miss_pct</code> (0–100), and <code>unique</code> (distinct observed values). A <code>label</code>
+column is included when labels are available. <code>.detail = TRUE</code> adds typed
+statistic columns after <code>unique</code>. The missing percentage is <code>NA</code> for zero
+rows. Empty or entirely missing columns have zero counts; selecting no
 columns returns zero rows with the same schema. The input's data.frame,
 tibble, or data.table container and
 supported preview settings are preserved; other subclasses are not
@@ -89,7 +90,10 @@ reconstructed.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p><strong>Counting</strong></p><ul><li><p>Counts ignore existing groups. Data are ungrouped before selection, so
+    <p>The default is a short table that is easy to filter and join, similar to
+Stata's <code>codebook, compact</code>. Use <code>.detail = TRUE</code> for statistics closer to
+Stata's full <code>codebook</code>.</p>
+<p><strong>Counting</strong></p><ul><li><p>Counts ignore existing groups. Data are ungrouped before selection, so
 grouping columns can be omitted. The input data remain unchanged.</p></li>
 <li><p>Missing values, including empty strings, <code>NaN</code>, tagged missing values, and SPSS
 user-missing values, are excluded.</p></li>
@@ -99,7 +103,27 @@ rows, excluding rows with missing cells.</p></li>
 </ul><p><strong>Labels and types</strong></p><ul><li><p>Variable labels come from the <code>label</code> attribute, not value labels.
 Unlabelled variables receive <code>NA</code> when a label column is present.</p></li>
 <li><p>Units are appended to <code>type</code> when available.</p></li>
-</ul></div>
+</ul><p><strong>Detailed statistics</strong></p>
+<p>With <code>.detail = TRUE</code>, each statistic has its own typed column, and columns
+for variable types that do not occur are omitted. A statistic that does not
+apply to a variable is <code>NA</code>. All statistics exclude missing observations.</p><ul><li><p>Numeric variables: <code>mean</code>, <code>sd</code>, <code>min</code>, <code>median</code> and <code>max</code>.</p></li>
+<li><p>Factors, haven-labelled variables and strings: the most frequent value
+(<code>top</code>) and its count (<code>top_n</code>). Ties use the first value in category
+order.</p></li>
+<li><p>Strings: the number of empty strings (<code>empty</code>), and the shortest and
+longest observed length (<code>min_length</code>, <code>max_length</code>).</p></li>
+<li><p>Logical variables: counts and percentages of observed rows (<code>true_n</code>,
+<code>false_n</code>, <code>true_pct</code>, <code>false_pct</code>).</p></li>
+<li><p>Dates and datetimes: separate ranges (<code>date_min</code>, <code>date_max</code>,
+<code>datetime_min</code>, <code>datetime_max</code>). Datetimes display in the
+time zone of the data, or in UTC when the variables use different zones.</p></li>
+</ul><p>Other types show only the standard columns.</p>
+<p><strong>Parallel processing</strong></p>
+<p>Wide integer data can use OpenMP when available. The default uses one
+thread; <code>options(tidystata.threads)</code> accepts whole numbers from one through
+six, as described in <code><a href="summ.html">summ()</a></code>. Invalid settings use one thread with a
+warning once per session.</p>
+    </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
     <div class="dont-index"><p><code><a href="names.html">ds()</a></code>, <code><a href="variables.html">variables()</a></code>, <code><a href="browse.html">browse()</a></code></p>
@@ -107,7 +131,6 @@ Unlabelled variables receive <code>NA</code> when a label column is present.</p>
 <code><a href="browse.html">browse()</a></code>,
 <code><a href="misstable.html">misstable()</a></code>,
 <code><a href="names.html">names</a></code>,
-<code><a href="profile_data.html">profile_data()</a></code>,
 <code><a href="var_type.html">var_type()</a></code>,
 <code><a href="variables.html">variables()</a></code></p></div>
     </div>
@@ -126,16 +149,19 @@ Unlabelled variables receive <code>NA</code> when a label column is present.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">5</span> gnppc     GNP per capita           double          67      1     1.47     64</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">6</span> safewater Safe water               double          54     14    20.6      32</span>
 <span class="r-in"><span></span></span>
-<span class="r-in"><span><span class="fu">codebook</span><span class="op">(</span><span class="va">lifeexp</span>, .detail <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 6 × 5</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   variable  label                    type             n unique</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>                    <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>        <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;int&gt;</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> region    Region                   double+label    68      3</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">2</span> country   Country                  character       68     68</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">3</span> popgrowth Avg. annual % growth     double          68     32</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">4</span> lexp      Life expectancy at birth double          68     20</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">5</span> gnppc     GNP per capita           double          67     64</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">6</span> safewater Safe water               double          54     32</span>
+<span class="r-in"><span><span class="co"># Add statistics for each variable's type</span></span></span>
+<span class="r-in"><span><span class="fu">codebook</span><span class="op">(</span><span class="va">lifeexp</span>, .detail <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 6 × 17</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   variable  label      type      n miss_n miss_pct unique     mean      sd   min</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>      <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span> <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> region    Region     doub…    68      0     0         3   <span style="color: #BB0000;">NA</span>     <span style="color: #BB0000;">NA</span>   <span style="color: #949494;"> </span>   <span style="color: #BB0000;">NA</span>  </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">2</span> country   Country    char…    68      0     0        68   <span style="color: #BB0000;">NA</span>     <span style="color: #BB0000;">NA</span>   <span style="color: #949494;"> </span>   <span style="color: #BB0000;">NA</span>  </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">3</span> popgrowth Avg. annu… doub…    68      0     0        32    0.553  1.06<span style="color: #949494;">e</span>0  -<span style="color: #BB0000;">2.5</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">4</span> lexp      Life expe… doub…    68      0     0        20   71.7    5.16<span style="color: #949494;">e</span>0  57  </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">5</span> gnppc     GNP per c… doub…    67      1     1.47     64 <span style="text-decoration: underline;">9</span>137.     1.15<span style="color: #949494;">e</span>4 170  </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">6</span> safewater Safe water doub…    54     14    20.6      32   77.2    2.06<span style="color: #949494;">e</span>1  36  </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># ℹ 7 more variables: median &lt;dbl&gt;, max &lt;dbl&gt;, top &lt;chr&gt;, top_n &lt;int&gt;,</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;">#   empty &lt;int&gt;, min_length &lt;int&gt;, max_length &lt;int&gt;</span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Selected variables</span></span></span>
 <span class="r-in"><span><span class="fu">codebook</span><span class="op">(</span><span class="va">lifeexp</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">4</span><span class="op">)</span></span></span>

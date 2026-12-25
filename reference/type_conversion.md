@@ -90,12 +90,13 @@ strings are invalid; parse them with
 [`as.Date()`](https://rdrr.io/r/base/as.Date.html) or
 `lubridate::ymd()`.
 
-Factors give their numeric level values only when every level, including
-unused levels, parses as a number. Otherwise they give their integer
-codes. Labelled vectors use their stored values, parsing text as above.
-SPSS user-missing codes remain values, and tagged missing values retain
-their tags. Lists, raw vectors and complex vectors give `NA` for each
-element.
+Factors give their numeric level values when every level, including
+unused levels, is a number or missing text such as `""`. Levels that
+overflow become `NA` with a warning, as in text. Otherwise factors give
+their integer codes. Labelled vectors use their stored values, parsing
+text as above. SPSS user-missing codes remain values, and tagged missing
+values retain their tags. Lists, raw vectors and complex vectors give
+`NA` for each element.
 
 Dates become days since 1970-01-01; date-times become seconds since the
 Unix epoch. Durations and measured values keep their numbers in the

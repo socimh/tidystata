@@ -39,11 +39,11 @@ survey <- tribble(
 
 survey |> summ(income, starts_with("score"))
 #> # A tibble: 3 × 8
-#>   name   type      n unique   min    mean     sd   max
-#>   <chr>  <chr> <int>  <int> <dbl>   <dbl>  <dbl> <dbl>
-#> 1 income dbl       9      9  1200 1867.   464.    2600
-#> 2 score1 dbl      10      8     2    5.4    2.22     9
-#> 3 score2 dbl       9      7     4    7.22   1.92    10
+#>   variable type      n unique   min    mean     sd   max
+#>   <chr>    <chr> <int>  <int> <dbl>   <dbl>  <dbl> <dbl>
+#> 1 income   dbl       9      9  1200 1867.   464.    2600
+#> 2 score1   dbl      10      8     2    5.4    2.22     9
+#> 3 score2   dbl       9      7     4    7.22   1.92    10
 ```
 
 The default columns show observed counts, distinct values, minimum,
@@ -61,12 +61,12 @@ If the question is simply how average scores compare, start with
 
 survey |> tabstat(starts_with("score"), .by = centre)
 #> # A tibble: 4 × 4
-#>   centre    name   type   mean
-#>   <chr>     <chr>  <chr> <dbl>
-#> 1 Hilltop   score1 dbl     6  
-#> 2 Hilltop   score2 dbl     7.4
-#> 3 Riverside score1 dbl     4.8
-#> 4 Riverside score2 dbl     7
+#>   centre    variable type   mean
+#>   <chr>     <chr>    <chr> <dbl>
+#> 1 Hilltop   score1   dbl     6  
+#> 2 Hilltop   score2   dbl     7.4
+#> 3 Riverside score1   dbl     4.8
+#> 4 Riverside score2   dbl     7
 ```
 
 It uses the same calculations as
@@ -90,22 +90,21 @@ sample denominator, and undefined statistics are `NA`, for example an SD
 based on one observation. Use `.detail = TRUE` to explore the full
 supported set; `.stat` takes precedence when you supply it.
 
-For completeness, ask for counts and the observed proportion together:
+For completeness, ask for counts and the observed percentage together:
 
 ``` r
 
 survey |>
   summ(starts_with("score"), .stat = c("n", "miss_n", "valid_pct", "mean"))
 #> # A tibble: 2 × 6
-#>   name   type      n miss_n valid_pct  mean
-#>   <chr>  <chr> <int>  <int>     <dbl> <dbl>
-#> 1 score1 dbl      10      2     0.833  5.4 
-#> 2 score2 dbl       9      3     0.75   7.22
+#>   variable type      n miss_n valid_pct  mean
+#>   <chr>    <chr> <int>  <int>     <dbl> <dbl>
+#> 1 score1   dbl      10      2      83.3  5.4 
+#> 2 score2   dbl       9      3      75    7.22
 ```
 
 `miss_n` (also called `missing`) counts missing measurements.
-`valid_pct` is a **0-1 proportion**, unlike the 0-100 percentages from
-[`tab()`](https://socimh.github.io/tidystata/reference/tab.md).
+`valid_pct` is the percentage of rows with a measurement, from 0 to 100.
 
 ## Calculate first, then summarise
 
@@ -143,8 +142,8 @@ scored |>
 ```
 
 The centre comparison now uses one score per participant. An explicit
-`.name = TRUE` retains a `name` column even when summarising a single
-variable.
+`.name = TRUE` retains the `variable` column even when summarising a
+single variable.
 
 ## Make grouping choices explicit
 
@@ -285,10 +284,10 @@ visits <- tibble(
 
 visits |> summ(.type = "tibble", .stat = c("n", "min", "mean", "max"))
 #> # A tibble: 2 × 6
-#>   name  type      n min        mean       max       
-#>   <chr> <chr> <int> <chr>      <chr>      <chr>     
-#> 1 score dbl       2 4          6          8         
-#> 2 day   date      2 2026-09-01 2026-09-02 2026-09-03
+#>   variable type      n min        mean       max       
+#>   <chr>    <chr> <int> <chr>      <chr>      <chr>     
+#> 1 score    dbl       2 4          6          8         
+#> 2 day      date      2 2026-09-01 2026-09-02 2026-09-03
 ```
 
 Shared location columns become character so they can hold numbers and
@@ -369,8 +368,6 @@ options(previous)
 ```
 
 On builds with OpenMP,
-[`profile_data()`](https://socimh.github.io/tidystata/reference/profile_data.md)
-and
 [`codebook()`](https://socimh.github.io/tidystata/reference/codebook.md)
 can also process ordinary integer columns in parallel for wide surveys
 with at least 256 columns and up to 4,096 rows. Labelled items and dates

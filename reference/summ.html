@@ -153,8 +153,8 @@ Numeric calculations always exclude missing measurements.</p></dd>
 
 
 <dt id="arg--name">.name<a class="anchor" aria-label="anchor" href="#arg--name"></a></dt>
-<dd><p>If <code>TRUE</code>, always include the <code>name</code> column. By default, it is
-omitted when exactly one variable is summarised.</p></dd>
+<dd><p>If <code>TRUE</code>, always include the <code>variable</code> column, which holds the
+variable names. By default, it is omitted when exactly one variable is summarised.</p></dd>
 
 
 <dt id="arg--type">.type<a class="anchor" aria-label="anchor" href="#arg--type"></a></dt>
@@ -196,7 +196,7 @@ each variable and group. See Details for the calculation differences.</p></dd>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>An ungrouped table, or a list of tables, with one row per variable
-and group. Each table contains grouping keys (if any), <code>name</code> (when
+and group. Each table contains grouping keys (if any), <code>variable</code> (when
 applicable), <code>type</code>, and the selected statistics.</p>
 <p>By default, <code>summ()</code> returns <code>n</code>, <code>unique</code>, <code>min</code>, <code>mean</code>, <code>sd</code>, and <code>max</code>;
 <code>tabstat()</code> returns <code>mean</code>. With <code>.type = "list"</code>, results are split into
@@ -216,8 +216,8 @@ and their mean <code>xbar</code>. Calculations are unweighted unless weights are
 <li><p><code>n</code>: Number of non-missing values.</p></li>
 <li><p><code>unique</code>: Number of distinct non-missing values.</p></li>
 <li><p><code>miss_n</code>: Number of missing values (alias: <code>missing</code>).</p></li>
-<li><p><code>valid_pct</code>: Proportion of rows with a non-missing value, between 0 and 1;
-<code>n / (n + miss_n)</code> without weights. It is <strong>not</strong> multiplied by 100.</p></li>
+<li><p><code>valid_pct</code>: Percentage of rows with a non-missing value, from 0 to 100;
+<code>100 * n / (n + miss_n)</code> without weights.</p></li>
 </ul><p><strong>Location and totals</strong></p><ul><li><p><code>min</code>, <code>max</code>: Smallest and largest observed values.</p></li>
 <li><p><code>sum</code>: Arithmetic total, <code>sum(x)</code>. Available for numeric variables only.</p></li>
 <li><p><code>mean</code>: Arithmetic mean, <code>sum(x) / n</code>.</p></li>
@@ -264,7 +264,9 @@ corresponding weighted medians. Weighted MAD extends Stata's unweighted
 <code>egen mad()</code>. Counts and estimates exclude zero-weight observations.</p></li>
 <li><p><strong>Totals and counts:</strong> <code>sum</code> is <code>sum(w * x)</code> using the <em>original</em>,
 unrescaled weights, even for analytic weights. <code>unique</code>, <code>miss_n</code>, and
-<code>valid_pct</code> continue to use unweighted row counts.</p></li>
+<code>valid_pct</code> use unweighted counts of rows with positive weights. Rows with
+zero weights are removed first, so a <code>.by</code> group whose weights are all
+zero is omitted.</p></li>
 </ul><p>The reported <code>se</code> is descriptive and does not account for a complex survey
 design. For survey inference, use functions such as <code>survey::svymean()</code>.</p>
 <p><strong>Parallel processing</strong></p>
@@ -295,7 +297,7 @@ day).</p>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> country is non-numeric and thus removed.</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> region is a labelled variable (*).</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 5 × 8</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   name      type        n unique   min     mean        sd     max</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   variable  type        n unique   min     mean        sd     max</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;int&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> *region   dbl+lbl    68      3   1      1.5       0.743     3  </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">2</span> popgrowth dbl        68     32  -<span style="color: #BB0000;">2.5</span>    0.553     1.06      2.6</span>
@@ -306,7 +308,7 @@ day).</p>
 <span class="r-in"><span><span class="fu">summ</span><span class="op">(</span><span class="va">lifeexp</span>, .by <span class="op">=</span> <span class="va">region</span><span class="op">)</span></span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> country is non-numeric and thus removed.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 12 × 9</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    region               name     type      n unique   min    mean      sd    max</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    region               variable type      n unique   min    mean      sd    max</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl+lbl&gt;</span>            <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span> <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;int&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 1</span> 1<span style="color: #949494;"> [Europe &amp; C. Asia]</span> popgrow… dbl      44     25  -<span style="color: #BB0000;">2.5</span> 7.05<span style="color: #949494;">e</span><span style="color: #BB0000;">-2</span> 9.10<span style="color: #949494;">e</span><span style="color: #BB0000;">-1</span> 1.8 <span style="color: #949494;">e</span>0</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 2</span> 1<span style="color: #949494;"> [Europe &amp; C. Asia]</span> lexp     dbl      44     17  62   7.25<span style="color: #949494;">e</span>+1 4.95<span style="color: #949494;">e</span>+0 7.9 <span style="color: #949494;">e</span>1</span>
@@ -324,7 +326,7 @@ day).</p>
 <span class="r-in"><span><span class="fu">tabstat</span><span class="op">(</span><span class="va">lifeexp</span>, .by <span class="op">=</span> <span class="va">region</span><span class="op">)</span></span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> country is non-numeric and thus removed.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 12 × 4</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    region               name      type        mean</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    region               variable  type        mean</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl+lbl&gt;</span>            <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>      <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 1</span> 1<span style="color: #949494;"> [Europe &amp; C. Asia]</span> popgrowth dbl       0.070<span style="text-decoration: underline;">5</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 2</span> 1<span style="color: #949494;"> [Europe &amp; C. Asia]</span> lexp      dbl      72.5   </span>
@@ -360,7 +362,7 @@ day).</p>
 <span class="r-in"><span>    .stat <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"n"</span>, <span class="st">"mean"</span>, <span class="st">"sd"</span>, <span class="st">"p50"</span><span class="op">)</span></span></span>
 <span class="r-in"><span>  <span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 12 × 7</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    region               name      type      n       mean        sd     p50</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    region               variable  type      n       mean        sd     p50</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl+lbl&gt;</span>            <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span> <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>      <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 1</span> 1<span style="color: #949494;"> [Europe &amp; C. Asia]</span> popgrowth dbl      44     0.070<span style="text-decoration: underline;">5</span>     0.910    0.1 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 2</span> 1<span style="color: #949494;"> [Europe &amp; C. Asia]</span> lexp      dbl      44    72.5        4.95    72.5 </span>
@@ -379,7 +381,7 @@ day).</p>
 <span class="r-in"><span><span class="fu">summ</span><span class="op">(</span><span class="va">lifeexp</span>, .by <span class="op">=</span> <span class="va">region</span>, .missing <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> country is non-numeric and thus removed.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 12 × 9</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    region               name     type      n unique   min    mean      sd    max</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    region               variable type      n unique   min    mean      sd    max</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl+lbl&gt;</span>            <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span> <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;int&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 1</span> 1<span style="color: #949494;"> [Europe &amp; C. Asia]</span> popgrow… dbl      44     25  -<span style="color: #BB0000;">2.5</span> 7.05<span style="color: #949494;">e</span><span style="color: #BB0000;">-2</span> 9.10<span style="color: #949494;">e</span><span style="color: #BB0000;">-1</span> 1.8 <span style="color: #949494;">e</span>0</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 2</span> 1<span style="color: #949494;"> [Europe &amp; C. Asia]</span> lexp     dbl      44     17  62   7.25<span style="color: #949494;">e</span>+1 4.95<span style="color: #949494;">e</span>+0 7.9 <span style="color: #949494;">e</span>1</span>
@@ -397,7 +399,7 @@ day).</p>
 <span class="r-in"><span><span class="co"># Summarise existing and computed columns together</span></span></span>
 <span class="r-in"><span><span class="fu">summ</span><span class="op">(</span><span class="va">lifeexp</span>, <span class="va">lexp</span>, gnppc_thousands <span class="op">=</span> <span class="va">gnppc</span> <span class="op">/</span> <span class="fl">1000</span>, .by <span class="op">=</span> <span class="va">region</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 6 × 9</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   region               name           type      n unique   min  mean    sd   max</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   region               variable       type      n unique   min  mean    sd   max</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;dbl+lbl&gt;</span>            <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>          <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span> <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;int&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> 1<span style="color: #949494;"> [Europe &amp; C. Asia]</span> lexp           dbl      44     17 62    72.5   4.95 79   </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">2</span> 1<span style="color: #949494;"> [Europe &amp; C. Asia]</span> gnppc_thousan… dbl      43     42  0.17 11.3  12.9  46.6 </span>
@@ -408,7 +410,7 @@ day).</p>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="fu">tabstat</span><span class="op">(</span><span class="va">lifeexp</span>, <span class="va">lexp</span>, gnppc_thousands <span class="op">=</span> <span class="va">gnppc</span> <span class="op">/</span> <span class="fl">1000</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 2 × 3</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   name            type   mean</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   variable        type   mean</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>           <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> lexp            dbl   71.7 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">2</span> gnppc_thousands dbl    9.14</span>
@@ -419,32 +421,32 @@ day).</p>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> A list is returned as statistics are heterogeneous.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> $numeric</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 1 × 8</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   name  type      n unique   min  mean    sd   max</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span> <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;int&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> x     dbl       2      2     1     2  1.41     3</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   variable type      n unique   min  mean    sd   max</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span> <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;int&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> x        dbl       2      2     1     2  1.41     3</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> $date</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 1 × 8</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   name  type      n unique mean       sd             min        max       </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span> <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;int&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>      <span style="color: #949494; font-style: italic;">&lt;drtn&gt;</span>         <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>      <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>     </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> day   date      2      2 2024-01-01 0.7071068 days 2024-01-01 2024-01-02</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   variable type      n unique min        mean       sd             max       </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span> <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;int&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>      <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>      <span style="color: #949494; font-style: italic;">&lt;drtn&gt;</span>         <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>     </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> day      date      2      2 2024-01-01 2024-01-01 0.7071068 days 2024-01-02</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Combine numeric and calendar summaries in one tibble</span></span></span>
 <span class="r-in"><span><span class="fu">summ</span><span class="op">(</span><span class="va">mixed</span>, .type <span class="op">=</span> <span class="st">"tibble"</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 2 × 8</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   name  type            n unique min        mean          sd max       </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>       <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;int&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>      <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>      <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>     </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> x     dbl             2      2 1          2          1.41  3         </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">2</span> day   date [days]     2      2 2024-01-01 2024-01-01 0.707 2024-01-02</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   variable type            n unique min        mean          sd max       </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>       <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;int&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>      <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>      <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>     </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> x        dbl             2      2 1          2          1.41  3         </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">2</span> day      date [days]     2      2 2024-01-01 2024-01-01 0.707 2024-01-02</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Preserve a variable name when starting from a vector</span></span></span>
 <span class="r-in"><span><span class="va">scores</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">4</span>, <span class="fl">6</span>, <span class="cn">NA</span>, <span class="fl">8</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu">tibble</span><span class="fu">::</span><span class="fu"><a href="https://tibble.tidyverse.org/reference/tibble.html" class="external-link">tibble</a></span><span class="op">(</span>score <span class="op">=</span> <span class="va">scores</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu">summ</span><span class="op">(</span>.name <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 1 × 8</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   name  type      n unique   min  mean    sd   max</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span> <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;int&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> score dbl       3      3     4     6     2     8</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   variable type      n unique   min  mean    sd   max</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span> <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;int&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> score    dbl       3      3     4     6     2     8</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

@@ -68,9 +68,9 @@ duplicates_drop(.data, ..., .force = FALSE)
 - `isid()`: `.data`, unchanged and invisibly, after a confirmation
   message.
 
-- `duplicates_report()`: a tibble with one row per number of copies:
-  `copies`, `observations` (rows with that many copies) and `surplus`
-  (rows beyond the first of each set).
+- `duplicates_report()`: a table in the input's table class, with one
+  row per number of copies: `copies`, `observations` (rows with that
+  many copies) and `surplus` (rows beyond the first of each set).
 
 - `duplicates_tag()`: `.data` with an integer column of the number of
   other rows sharing the same values (0 for unique rows).

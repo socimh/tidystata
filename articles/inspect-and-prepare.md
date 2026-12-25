@@ -37,7 +37,7 @@ survey <- tribble(
 
 survey |> variables()
 #> # A tibble: 6 × 2
-#>   name        label                
+#>   variable    label                
 #>   <chr>       <chr>                
 #> 1 id          NA                   
 #> 2 centre      NA                   
@@ -55,20 +55,19 @@ large file has names that are hard to remember:
 
 survey |> variables_search("assessment")
 #> # A tibble: 1 × 2
-#>   name   label                
-#>   <chr>  <chr>                
-#> 1 score1 First assessment item
+#>   variable label                
+#>   <chr>    <chr>                
+#> 1 score1   First assessment item
 ```
 
 Use [`ds()`](https://socimh.github.io/tidystata/reference/names.md) for
 a vector of matching names, or
 [`codebook()`](https://socimh.github.io/tidystata/reference/codebook.md)
 for types and counts. The codebook includes missing counts and
-percentages by default. Use `.detail = FALSE` for the compact columns
-from version 0.4.3. `profile_data(lifeexp)` adds numeric summaries and
-category frequencies in separate columns, so labelled regions stay
-categorical. The same tidy selection works when inspecting or
-calculating:
+percentages by default. `codebook(lifeexp, .detail = TRUE)` adds numeric
+summaries and category frequencies in separate columns, so labelled
+regions stay categorical. The same tidy selection works when inspecting
+or calculating:
 
 ``` r
 
@@ -112,11 +111,11 @@ clean <- survey |>
 
 clean |> misstable(income, starts_with("score"))
 #> # A tibble: 3 × 4
-#>   variable miss_n miss_pct valid_n
-#>   <chr>     <int>    <dbl>   <int>
-#> 1 income        3     25         9
-#> 2 score1        2     16.7      10
-#> 3 score2        3     25         9
+#>   variable miss_n miss_pct     n
+#>   <chr>     <int>    <dbl> <int>
+#> 1 income        3     25       9
+#> 2 score1        2     16.7    10
+#> 3 score2        3     25       9
 ```
 
 The income column now has three missing values: a blank answer, the

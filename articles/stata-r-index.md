@@ -2144,8 +2144,6 @@ examples; this is not an installation list.
   — Print approximately evenly spaced rows once without separator rows;
   return the complete input invisibly without changing preview
   preferences
-- [`profile_data()`](https://socimh.github.io/tidystata/reference/profile_data.md)
-  — Summarize each variable by type with observed and missing counts
 - [`pwcorr()`](https://socimh.github.io/tidystata/reference/corr.md) —
   Pearson or Spearman correlations with pairwise samples by default;
   .listwise keeps p-values on one common sample; optional Bonferroni or

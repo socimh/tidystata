@@ -133,8 +133,10 @@ Warnings shorten long values. <code><a href="https://readr.tidyverse.org/referen
 and full original values. Empty strings, <code>"NA"</code> and <code>"."</code> become missing
 without a warning. <code>"NaN"</code> becomes <code>NaN</code>.
 Date strings are invalid; parse them with <code><a href="https://rdrr.io/r/base/as.Date.html" class="external-link">as.Date()</a></code> or <code>lubridate::ymd()</code>.</p>
-<p>Factors give their numeric level values only when every level, including
-unused levels, parses as a number. Otherwise they give their integer codes.
+<p>Factors give their numeric level values when every level, including
+unused levels, is a number or missing text such as <code>""</code>. Levels that
+overflow become <code>NA</code> with a warning, as in text. Otherwise factors give
+their integer codes.
 Labelled vectors use their stored values, parsing text as above. SPSS
 user-missing codes remain values, and tagged missing values retain their tags.
 Lists, raw vectors and complex vectors give <code>NA</code> for each element.</p>

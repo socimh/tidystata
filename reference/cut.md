@@ -67,9 +67,9 @@ cut_breaks(x, breaks = NULL, labels = TRUE, right = FALSE)
 
 - breaks:
 
-  For `cut_breaks()`, two or more increasing boundaries define the
-  covered range. A single number is an interior cutpoint. `NULL` uses
-  the median as an interior cutpoint.
+  For `cut_breaks()`, two or more strictly increasing boundaries define
+  the covered range. A single number is an interior cutpoint. `NULL`
+  uses the median as an interior cutpoint.
 
 - right:
 
@@ -79,9 +79,10 @@ cut_breaks(x, breaks = NULL, labels = TRUE, right = FALSE)
 
 ## Value
 
-Numeric lower endpoints for explicit left-closed boundaries, integer
-codes when requested or in grouped quantile mode, and an ordered factor
-for labelled results. Missing positions are preserved.
+An ordered factor of interval labels by default. Integer codes with
+`labels = FALSE` or in grouped quantile mode, and numeric lower
+endpoints with `labels = NULL` for explicit left-closed boundaries.
+Missing positions are preserved.
 
 ## Details
 
@@ -113,7 +114,8 @@ each group has its own cutpoints and labels. Because those labels cannot
 be combined, `cut_quantile()` defaults to integer codes, like Stata's
 `xtile, by()`; `labels = TRUE` requests labels explicitly.
 `cut_length()` and the single-cutpoint convenience in `cut_breaks()`
-produce ordered factors by default.
+produce ordered factors by default. Their levels can differ by group and
+then cannot be combined; use `labels = FALSE` for integer codes.
 
 **Limits and interval endpoints**
 
@@ -121,10 +123,13 @@ Quantile mode accepts 2 through the input length plus one groups. When
 weighted, the limit counts rows with positive weights. As in Stata,
 missing measurements can count toward the limit but receive no group
 code and do not enter the cutpoint calculation. A constant occupies
-group 1. Empty and all-missing quantile inputs are rejected. Equal-width
-intervals require finite, varying values. With explicit left-closed
-boundaries, values below the first boundary or at or above the final
-boundary receive missing results.
+group 1. Empty and all-missing quantile inputs are rejected.
+`cut_length()` and `cut_breaks()` also reject all-missing inputs, even
+with explicit boundaries, including an all-missing group in grouped
+[`dplyr::mutate()`](https://dplyr.tidyverse.org/reference/mutate.html).
+Equal-width intervals require finite, varying values. With explicit
+left-closed boundaries, values below the first boundary or at or above
+the final boundary receive missing results.
 
 ## See also
 

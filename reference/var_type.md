@@ -100,7 +100,6 @@ Other inspection functions:
 [`codebook()`](https://socimh.github.io/tidystata/reference/codebook.md),
 [`misstable()`](https://socimh.github.io/tidystata/reference/misstable.md),
 [`names`](https://socimh.github.io/tidystata/reference/names.md),
-[`profile_data()`](https://socimh.github.io/tidystata/reference/profile_data.md),
 [`variables()`](https://socimh.github.io/tidystata/reference/variables.md)
 
 ## Examples

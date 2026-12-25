@@ -40,7 +40,7 @@ variables_search(.data, string, ...)
 
 ## Value
 
-A table with one row per selected variable and a character `name`
+A table with one row per selected variable and a character `variable`
 column. A character `label` column is added only when at least one
 selected variable has a usable label; unlabelled variables then have
 `NA` labels. Search returns only matching rows in selection order, with
@@ -82,7 +82,6 @@ Other inspection functions:
 [`codebook()`](https://socimh.github.io/tidystata/reference/codebook.md),
 [`misstable()`](https://socimh.github.io/tidystata/reference/misstable.md),
 [`names`](https://socimh.github.io/tidystata/reference/names.md),
-[`profile_data()`](https://socimh.github.io/tidystata/reference/profile_data.md),
 [`var_type()`](https://socimh.github.io/tidystata/reference/var_type.md)
 
 ## Examples
@@ -90,7 +89,7 @@ Other inspection functions:
 ``` r
 variables(lifeexp)
 #> # A tibble: 6 × 2
-#>   name      label                   
+#>   variable  label                   
 #>   <chr>     <chr>                   
 #> 1 region    Region                  
 #> 2 country   Country                 
@@ -101,7 +100,7 @@ variables(lifeexp)
 
 variables_search(lifeexp, "n")
 #> # A tibble: 5 × 2
-#>   name      label                   
+#>   variable  label                   
 #>   <chr>     <chr>                   
 #> 1 region    Region                  
 #> 2 country   Country                 
@@ -111,7 +110,7 @@ variables_search(lifeexp, "n")
 
 variables_search(lifeexp, "^country$")
 #> # A tibble: 1 × 2
-#>   name    label  
-#>   <chr>   <chr>  
-#> 1 country Country
+#>   variable label  
+#>   <chr>    <chr>  
+#> 1 country  Country
 ```

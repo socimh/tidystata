@@ -106,11 +106,11 @@ run from 0 to 10.</p>
 <span></span>
 <span><span class="va">survey</span> <span class="op">|&gt;</span> <span class="fu"><a href="../reference/summ.html">summ</a></span><span class="op">(</span><span class="va">income</span>, <span class="fu"><a href="https://tidyselect.r-lib.org/reference/starts_with.html" class="external-link">starts_with</a></span><span class="op">(</span><span class="st">"score"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 3 × 8</span></span></span>
-<span><span class="co">#&gt;   name   type      n unique   min    mean     sd   max</span></span>
-<span><span class="co">#&gt;   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span> <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;int&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span> income dbl       9      9  <span style="text-decoration: underline;">1</span>200 <span style="text-decoration: underline;">1</span>867.   464.    <span style="text-decoration: underline;">2</span>600</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">2</span> score1 dbl      10      8     2    5.4    2.22     9</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">3</span> score2 dbl       9      7     4    7.22   1.92    10</span></span></code></pre></div>
+<span><span class="co">#&gt;   variable type      n unique   min    mean     sd   max</span></span>
+<span><span class="co">#&gt;   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span> <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;int&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span> income   dbl       9      9  <span style="text-decoration: underline;">1</span>200 <span style="text-decoration: underline;">1</span>867.   464.    <span style="text-decoration: underline;">2</span>600</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">2</span> score1   dbl      10      8     2    5.4    2.22     9</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">3</span> score2   dbl       9      7     4    7.22   1.92    10</span></span></code></pre></div>
 <p>The default columns show observed counts, distinct values, minimum,
 mean, sample standard deviation and maximum. The selected measurements
 have different observed counts because missingness differs across items.
@@ -125,12 +125,12 @@ column a measurement.</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">survey</span> <span class="op">|&gt;</span> <span class="fu"><a href="../reference/summ.html">tabstat</a></span><span class="op">(</span><span class="fu"><a href="https://tidyselect.r-lib.org/reference/starts_with.html" class="external-link">starts_with</a></span><span class="op">(</span><span class="st">"score"</span><span class="op">)</span>, .by <span class="op">=</span> <span class="va">centre</span><span class="op">)</span></span>
 <span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 4 × 4</span></span></span>
-<span><span class="co">#&gt;   centre    name   type   mean</span></span>
-<span><span class="co">#&gt;   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span> Hilltop   score1 dbl     6  </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">2</span> Hilltop   score2 dbl     7.4</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">3</span> Riverside score1 dbl     4.8</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">4</span> Riverside score2 dbl     7</span></span></code></pre></div>
+<span><span class="co">#&gt;   centre    variable type   mean</span></span>
+<span><span class="co">#&gt;   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span> Hilltop   score1   dbl     6  </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">2</span> Hilltop   score2   dbl     7.4</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">3</span> Riverside score1   dbl     4.8</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">4</span> Riverside score2   dbl     7</span></span></code></pre></div>
 <p>It uses the same calculations as <code><a href="../reference/summ.html">summ()</a></code>, but reports
 only the mean by default. For a reporting table, choose statistics and
 their order explicitly:</p>
@@ -147,20 +147,19 @@ their order explicitly:</p>
 are <code>NA</code>, for example an SD based on one observation. Use
 <code>.detail = TRUE</code> to explore the full supported set;
 <code>.stat</code> takes precedence when you supply it.</p>
-<p>For completeness, ask for counts and the observed proportion
+<p>For completeness, ask for counts and the observed percentage
 together:</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">survey</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="../reference/summ.html">summ</a></span><span class="op">(</span><span class="fu"><a href="https://tidyselect.r-lib.org/reference/starts_with.html" class="external-link">starts_with</a></span><span class="op">(</span><span class="st">"score"</span><span class="op">)</span>, .stat <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"n"</span>, <span class="st">"miss_n"</span>, <span class="st">"valid_pct"</span>, <span class="st">"mean"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 2 × 6</span></span></span>
-<span><span class="co">#&gt;   name   type      n miss_n valid_pct  mean</span></span>
-<span><span class="co">#&gt;   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span> <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span> score1 dbl      10      2     0.833  5.4 </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">2</span> score2 dbl       9      3     0.75   7.22</span></span></code></pre></div>
+<span><span class="co">#&gt;   variable type      n miss_n valid_pct  mean</span></span>
+<span><span class="co">#&gt;   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span> <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span> score1   dbl      10      2      83.3  5.4 </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">2</span> score2   dbl       9      3      75    7.22</span></span></code></pre></div>
 <p><code>miss_n</code> (also called <code>missing</code>) counts missing
-measurements. <code>valid_pct</code> is a <strong>0-1
-proportion</strong>, unlike the 0-100 percentages from
-<code><a href="../reference/tab.html">tab()</a></code>.</p>
+measurements. <code>valid_pct</code> is the percentage of rows with a
+measurement, from 0 to 100.</p>
 </div>
 <div class="section level2">
 <h2 id="calculate-first-then-summarise">Calculate first, then summarise<a class="anchor" aria-label="anchor" href="#calculate-first-then-summarise"></a>
@@ -190,8 +189,8 @@ are observed; it stays missing when neither is.</p>
 <span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span> Hilltop   dbl       6   7    1.79</span></span>
 <span><span class="co">#&gt; <span style="color: #BCBCBC;">2</span> Riverside dbl       5   5.6  2.41</span></span></code></pre></div>
 <p>The centre comparison now uses one score per participant. An explicit
-<code>.name = TRUE</code> retains a <code>name</code> column even when
-summarising a single variable.</p>
+<code>.name = TRUE</code> retains the <code>variable</code> column even
+when summarising a single variable.</p>
 </div>
 <div class="section level2">
 <h2 id="make-grouping-choices-explicit">Make grouping choices explicit<a class="anchor" aria-label="anchor" href="#make-grouping-choices-explicit"></a>
@@ -306,10 +305,10 @@ separates their summaries into a list when both families occur. Request
 <span></span>
 <span><span class="va">visits</span> <span class="op">|&gt;</span> <span class="fu"><a href="../reference/summ.html">summ</a></span><span class="op">(</span>.type <span class="op">=</span> <span class="st">"tibble"</span>, .stat <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"n"</span>, <span class="st">"min"</span>, <span class="st">"mean"</span>, <span class="st">"max"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 2 × 6</span></span></span>
-<span><span class="co">#&gt;   name  type      n min        mean       max       </span></span>
-<span><span class="co">#&gt;   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span> <span style="color: #949494; font-style: italic;">&lt;int&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>      <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>      <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>     </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span> score dbl       2 4          6          8         </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">2</span> day   date      2 2026-09-01 2026-09-02 2026-09-03</span></span></code></pre></div>
+<span><span class="co">#&gt;   variable type      n min        mean       max       </span></span>
+<span><span class="co">#&gt;   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span> <span style="color: #949494; font-style: italic;">&lt;int&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>      <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>      <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>     </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span> score    dbl       2 4          6          8         </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">2</span> day      date      2 2026-09-01 2026-09-02 2026-09-03</span></span></code></pre></div>
 <p>Shared location columns become character so they can hold numbers and
 dates. The default separate tables preserve each family’s statistic
 types. See the <a href="containers-and-missing-values.html">conventions
@@ -373,10 +372,10 @@ can restore it.</p>
 <span><span class="fu"><a href="../reference/summ.html">summ</a></span><span class="op">(</span><span class="va">survey</span>, <span class="va">income</span>, .by <span class="op">=</span> <span class="va">centre</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/corr.html">corr</a></span><span class="op">(</span><span class="va">survey</span>, <span class="va">income</span>, <span class="va">score1</span>, <span class="va">score2</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">options</a></span><span class="op">(</span><span class="va">previous</span><span class="op">)</span></span></code></pre></div>
-<p>On builds with OpenMP, <code><a href="../reference/profile_data.html">profile_data()</a></code> and
-<code><a href="../reference/codebook.html">codebook()</a></code> can also process ordinary integer columns in
-parallel for wide surveys with at least 256 columns and up to 4,096
-rows. Labelled items and dates keep their class-specific handling.</p>
+<p>On builds with OpenMP, <code><a href="../reference/codebook.html">codebook()</a></code> can also process
+ordinary integer columns in parallel for wide surveys with at least 256
+columns and up to 4,096 rows. Labelled items and dates keep their
+class-specific handling.</p>
 <p>On builds with OpenMP, eligible unweighted summaries with compact
 integer group codes and listwise Pearson correlations can use additional
 threads from 100,000 rows. The small examples here run serially.

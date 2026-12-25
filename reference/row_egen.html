@@ -97,7 +97,7 @@ default; use <code>.missing = TRUE</code> to count missing values and distinguis
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">row_mean</span><span class="op">(</span><span class="va">...</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">row_mean</span><span class="op">(</span><span class="va">...</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span>, .min_n <span class="op">=</span> <span class="fl">1L</span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu">row_sum</span><span class="op">(</span><span class="va">...</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span></span>
@@ -136,6 +136,13 @@ grouped <code><a href="https://dplyr.tidyverse.org/reference/mutate.html" class=
 omit missing values; if <code>FALSE</code>, any missing input makes that row's result
 missing. Count helpers (<code>row_unique()</code>, <code>row_nvals()</code>, <code>row_miss()</code>,
 <code>row_non_miss()</code>) reject <code>na.rm</code>.</p></dd>
+
+
+<dt id="arg--min-n">.min_n<a class="anchor" aria-label="anchor" href="#arg--min-n"></a></dt>
+<dd><p>For <code>row_mean()</code>, the minimum number of observed values per
+row (a whole number from 1 to the number of selected columns, default 1).
+Rows with fewer observations
+return a typed <code>NA</code>. With <code>na.rm = FALSE</code>, every value must also be present.</p></dd>
 
 
 <dt id="arg--values">.values<a class="anchor" aria-label="anchor" href="#arg--values"></a></dt>
@@ -250,6 +257,8 @@ elements are observed.</p>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="va">tb</span> <span class="op">&lt;-</span> <span class="fu">tibble</span><span class="fu">::</span><span class="fu"><a href="https://tibble.tidyverse.org/reference/tibble.html" class="external-link">tibble</a></span><span class="op">(</span>x <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">2</span>, <span class="cn">NA</span><span class="op">)</span>, y <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">3</span>, <span class="cn">NA</span>, <span class="cn">NA</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu">row_mean</span><span class="op">(</span><span class="va">tb</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1]  2  2 NA</span>
+<span class="r-in"><span><span class="fu">row_mean</span><span class="op">(</span><span class="va">tb</span>, .min_n <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1]  2 NA NA</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="fu">row_sum</span><span class="op">(</span><span class="va">tb</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] 4 2 0</span>

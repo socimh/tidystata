@@ -93,8 +93,8 @@ Use <code>^</code> and <code>$</code> anchors to require a complete name or labe
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A table with one row per selected variable and a character <code>name</code>
-column. A character <code>label</code> column is added only when at least one selected
+    <p>A table with one row per selected variable and a character
+<code>variable</code> column. A character <code>label</code> column is added only when at least one selected
 variable has a usable label; unlabelled variables then have <code>NA</code> labels.
 Search returns only matching rows in selection order, with the same columns
 as the selected variable list. Tables preserve the input's data.frame,
@@ -127,7 +127,6 @@ regular-expression interface; invalid patterns produce an error.</p>
 <code><a href="codebook.html">codebook()</a></code>,
 <code><a href="misstable.html">misstable()</a></code>,
 <code><a href="names.html">names</a></code>,
-<code><a href="profile_data.html">profile_data()</a></code>,
 <code><a href="var_type.html">var_type()</a></code></p></div>
     </div>
 
@@ -135,7 +134,7 @@ regular-expression interface; invalid patterns produce an error.</p>
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="fu">variables</span><span class="op">(</span><span class="va">lifeexp</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 6 × 2</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   name      label                   </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   variable  label                   </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>                   </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> region    Region                  </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">2</span> country   Country                 </span>
@@ -146,7 +145,7 @@ regular-expression interface; invalid patterns produce an error.</p>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="fu">variables_search</span><span class="op">(</span><span class="va">lifeexp</span>, <span class="st">"n"</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 5 × 2</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   name      label                   </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   variable  label                   </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>                   </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> region    Region                  </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">2</span> country   Country                 </span>
@@ -156,9 +155,9 @@ regular-expression interface; invalid patterns produce an error.</p>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="fu">variables_search</span><span class="op">(</span><span class="va">lifeexp</span>, <span class="st">"^country$"</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 1 × 2</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   name    label  </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>  </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> country Country</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   variable label  </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>  </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> country  Country</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

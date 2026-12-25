@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-<title>Data Exploration and Preparation Inspired by Stata • tidystata</title>
+<title>Concise Data Exploration and Preparation • tidystata</title>
 <script src="deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <link href="deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
 <script src="deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="deps/Inter-0.5.0/font.css" rel="stylesheet">
@@ -12,9 +12,9 @@
 <link href="deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
 <script src="deps/headroom-0.11.0/headroom.min.js"></script><script src="deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="deps/search-1.0.0/fuse.min.js"></script><script src="deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="pkgdown.js"></script><link href="extra.css" rel="stylesheet">
-<script src="extra.js"></script><meta property="og:title" content="Data Exploration and Preparation Inspired by Stata">
-<meta name="description" content="Provides frequency tables, summary statistics, variable inspection, column selection, row calculations, and binning inspired by Stata. Uses tidyverse-style interfaces and supports labelled data.">
-<meta property="og:description" content="Provides frequency tables, summary statistics, variable inspection, column selection, row calculations, and binning inspired by Stata. Uses tidyverse-style interfaces and supports labelled data.">
+<script src="extra.js"></script><meta property="og:title" content="Concise Data Exploration and Preparation">
+<meta name="description" content="Provides concise functions for frequency tables, summary statistics, variable inspection, column selection, row calculations and binning. Uses a tidyverse-style interface with support for labelled data. Summary and frequency tables can be reused in later analysis. Selected operations follow Stata conventions.">
+<meta property="og:description" content="Provides concise functions for frequency tables, summary statistics, variable inspection, column selection, row calculations and binning. Uses a tidyverse-style interface with support for labelled data. Summary and frequency tables can be reused in later analysis. Selected operations follow Stata conventions.">
 </head>
 <body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
@@ -66,46 +66,29 @@
 <!-- badges: start -->
 
 <!-- badges: end -->
-<p><a href="https://socimh.github.io/tidystata/">tidystata</a> brings Stata-style data exploration and preparation to R. Inspect variables, summarise measurements, tabulate categories and prepare new columns. Select variables with tidyselect helpers and calculate by group with <code>.by</code>. The resulting tables work with ordinary R tools for filtering, joining and plotting.</p>
+<p><a href="https://socimh.github.io/tidystata/">tidystata</a> provides short R commands for inspecting variables, summarizing measurements, tabulating categories, and preparing new columns. Select variables with tidyselect helpers and calculate by group with <code>.by</code>. Use the resulting tables for filtering, joining, and plotting.</p>
 <p><a href="https://github.com/socimh/tidystata/blob/master/README.zh.md" class="external-link">中文介绍</a></p>
 <div class="section level2">
 <h2 id="installation">Installation<a class="anchor" aria-label="anchor" href="#installation"></a>
 </h2>
-<p>The easiest way to install the stable release is from <a href="https://CRAN.R-project.org/package=tidystata" class="external-link">CRAN</a>:</p>
+<p>The examples below need tidystata <strong>0.5.0</strong> or later. Check your version with <code>packageVersion("tidystata")</code>. Earlier versions can interpret new arguments such as <code>.missing</code> and <code>.min_n</code> as data columns, which can change the results without a warning.</p>
+<p><strong>Release on <a href="https://CRAN.R-project.org/package=tidystata" class="external-link">CRAN</a></strong></p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span><span class="st">"tidystata"</span><span class="op">)</span></span></code></pre></div>
-<p>For the development version from GitHub:</p>
+<p><strong>Development version on GitHub</strong></p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># install.packages("pak")</span></span>
 <span><span class="fu">pak</span><span class="fu">::</span><span class="fu"><a href="https://pak.r-lib.org/reference/pak.html" class="external-link">pak</a></span><span class="op">(</span><span class="st">"socimh/tidystata"</span><span class="op">)</span></span></code></pre></div>
+<p>Development builds can share a version number. Before using <code>.min_n</code> to score a scale, check that your installed build supports it.</p>
+<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/stopifnot.html" class="external-link">stopifnot</a></span><span class="op">(</span><span class="st">".min_n"</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="fu"><a href="reference/names.html">names</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/formals.html" class="external-link">formals</a></span><span class="op">(</span><span class="fu">tidystata</span><span class="fu">::</span><span class="va"><a href="reference/row_egen.html">row_mean</a></span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="core-functions">Core functions<a class="anchor" aria-label="anchor" href="#core-functions"></a>
 </h2>
-<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/socimh/tidystata" class="external-link">tidystata</a></span><span class="op">)</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://dplyr.tidyverse.org" class="external-link">dplyr</a></span><span class="op">)</span></span></code></pre></div>
-<div class="section level3">
-<h3 id="findit-find-the-r-equivalent-of-a-stata-command">findit(): find the R equivalent of a Stata command<a class="anchor" aria-label="anchor" href="#findit-find-the-r-equivalent-of-a-stata-command"></a>
-</h3>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="reference/findit.html">findit</a></span><span class="op">(</span><span class="va">reg</span>, <span class="va">robust</span><span class="op">)</span></span>
-<span><span class="co">#&gt; # Heteroskedasticity-robust standard errors [fixest]</span></span>
-<span><span class="co">#&gt; Stata: regress y x1 x2, robust</span></span>
-<span><span class="co">#&gt; R:     fixest::feols(y ~ x1 + x2, data = data, vcov = "hetero")</span></span>
-<span><span class="co">#&gt; # Note: Match fixest covariance small-sample corrections and singleton handling with Stata; the same formula does not guarantee identical standard errors or retained observations.</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; # 17 broader regress examples. Browse the family: findit(regress)</span></span>
-<span></span>
-<span><span class="fu"><a href="reference/findit.html">findit</a></span><span class="op">(</span><span class="st">"egen rowmean"</span><span class="op">)</span></span>
-<span><span class="co">#&gt; # Average available values across columns [tidystata]</span></span>
-<span><span class="co">#&gt; Stata: egen z = rowmean(x y)</span></span>
-<span><span class="co">#&gt; R:     mutate(data, z = row_mean(x, y))</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; # 70 broader egen examples. Browse the family: findit(egen)</span></span></code></pre></div>
-<p><code><a href="reference/findit.html">findit()</a></code> recommends matching R functions. A general query such as <code>findit(egen)</code> lists related operations, while a more specific query returns targeted recommendations. You can also enter a complete Stata command, such as <code>findit("tab sex region, row")</code>.</p>
-<p>See <a href="https://socimh.github.io/tidystata/articles/coming-from-stata.html">Coming from Stata</a> for the full command reference.</p>
-</div>
 <div class="section level3">
 <h3 id="codebook-describe-every-variable">codebook(): describe every variable<a class="anchor" aria-label="anchor" href="#codebook-describe-every-variable"></a>
 </h3>
@@ -120,16 +103,16 @@
 <span><span class="co">#&gt; 4 lexp      Life expectancy at birth double          68      0     0        20</span></span>
 <span><span class="co">#&gt; 5 gnppc     GNP per capita           double          67      1     1.47     64</span></span>
 <span><span class="co">#&gt; 6 safewater Safe water               double          54     14    20.6      32</span></span></code></pre></div>
-<p><code><a href="reference/codebook.html">codebook()</a></code> includes missing counts and percentages. Use <code>profile_data(lifeexp)</code> for a summary tailored to each column’s type.</p>
+<p><code><a href="reference/codebook.html">codebook()</a></code> includes missing counts and percentages. Use <code>codebook(lifeexp, .detail = TRUE)</code> to add statistics that suit each column’s type.</p>
 </div>
 <div class="section level3">
 <h3 id="summ-summary-statistics">summ(): summary statistics<a class="anchor" aria-label="anchor" href="#summ-summary-statistics"></a>
 </h3>
-<p><code>lexp:safewater</code> selects the three consecutive variables from <code>lexp</code> through <code>safewater</code>, including both endpoints. Other tidyselect helpers such as <code><a href="https://tidyselect.r-lib.org/reference/starts_with.html" class="external-link">ends_with()</a></code> and <code><a href="https://tidyselect.r-lib.org/reference/starts_with.html" class="external-link">matches()</a></code>, or a Stata-style <code><a href="reference/varlist.html">varlist()</a></code>, also work.</p>
+<p><code>lexp:safewater</code> selects the three consecutive variables from <code>lexp</code> through <code>safewater</code>, including both endpoints. Other tidyselect helpers such as <code><a href="https://tidyselect.r-lib.org/reference/starts_with.html" class="external-link">ends_with()</a></code> and <code><a href="https://tidyselect.r-lib.org/reference/starts_with.html" class="external-link">matches()</a></code> also work.</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="reference/summ.html">summ</a></span><span class="op">(</span><span class="va">lifeexp</span>, <span class="va">lexp</span><span class="op">:</span><span class="va">safewater</span>, .by <span class="op">=</span> <span class="va">region</span><span class="op">)</span></span>
 <span><span class="co">#&gt; # A tibble: 9 x 9</span></span>
-<span><span class="co">#&gt;   region               name      type      n unique   min    mean       sd   max</span></span>
+<span><span class="co">#&gt;   region               variable  type      n unique   min    mean       sd   max</span></span>
 <span><span class="co">#&gt;   &lt;dbl+lbl&gt;            &lt;chr&gt;     &lt;chr&gt; &lt;int&gt;  &lt;int&gt; &lt;dbl&gt;   &lt;dbl&gt;    &lt;dbl&gt; &lt;dbl&gt;</span></span>
 <span><span class="co">#&gt; 1 1 [Europe &amp; C. Asia] lexp      dbl      44     17    62    72.5     4.95    79</span></span>
 <span><span class="co">#&gt; 2 1 [Europe &amp; C. Asia] gnppc     dbl      43     42   170 11284.  12920.   46650</span></span>
@@ -221,9 +204,32 @@
 <span><span class="co">#&gt; 20    79     6    8.82 100     8.82    100   </span></span>
 <span><span class="co">#&gt; # ... 10 rows omitted between displayed positions; use print(x, n = Inf) to</span></span>
 <span><span class="co">#&gt; # show all rows.</span></span></code></pre></div>
-<p>For row percentages use <code>fre2(lifeexp_tab, region, lexp_70, .pct = "row")</code>. Use <code>.drop = FALSE</code> to retain unused categories, or <code>.fisher = TRUE</code> for an exact test on a two-by-two table. For select-all questions, <code>mrtab(d, q1:q5)</code> reports percentages of respondents and of selections. Its default denominator counts people who selected at least one option. Use <code>.include = TRUE</code> to count people who answered but selected none.</p>
-<p><code><a href="reference/tab.html">tab()</a></code> and <code><a href="reference/tab.html">tab2()</a></code> include missing responses, as in Stata’s <code>tabulate, missing</code>. Set <code>.missing = FALSE</code> for a complete-case table. Frequency weights must be integers. Zero weights exclude observations. <code><a href="reference/summ.html">summ()</a></code> reports raw median absolute deviation, as in <code>egen mad()</code>.</p>
+<p>For row percentages use <code>fre2(lifeexp_tab, region, lexp_70, .pct = "row")</code>. Use <code>.drop = FALSE</code> to retain unused categories, or <code>.exact = TRUE</code> for an exact test on a two-by-two table. For select-all questions, <code>mrtab(d, q1:q5)</code> reports percentages of respondents and of selections. Its default denominator counts people who selected at least one option. Use <code>.include = TRUE</code> to count people who answered but selected none.</p>
+<p><code><a href="reference/tab.html">tab()</a></code> and <code><a href="reference/tab.html">tab2()</a></code> include missing responses by default. Set <code>.missing = FALSE</code> for a complete-case table. Frequency weights must be integers. Zero weights exclude observations.</p>
 </div>
+</div>
+<div class="section level2">
+<h2 id="compatibility">Compatibility<a class="anchor" aria-label="anchor" href="#compatibility"></a>
+</h2>
+<p>From version 0.5.0, code that uses tidystata should keep working after an update. Function names, arguments, default values and result columns stay as they are. If one has to be replaced, the old form keeps working with a warning for at least one release. Corrections to wrong results are listed in the <a href="https://socimh.github.io/tidystata/news/">news</a>.</p>
+<p>Selected operations follow Stata conventions. The default frequency tables retain missing responses, as in <code>tabulate, missing</code>. The <code><a href="reference/summ.html">summ()</a></code> function reports raw median absolute deviation as in <code>egen mad()</code>. Use <code><a href="reference/varlist.html">varlist()</a></code> to select columns with Stata-style variable lists.</p>
+<p><code><a href="reference/findit.html">findit()</a></code> recommends matching R functions for Stata commands.</p>
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="reference/findit.html">findit</a></span><span class="op">(</span><span class="va">reg</span>, <span class="va">robust</span><span class="op">)</span></span></code></pre></div>
+<div class="sourceCode" id="cb12"><pre class="sourceCode R"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" tabindex="-1"></a><span class="co"># Heteroskedasticity-robust standard errors [fixest]</span></span>
+<span id="cb12-2"><a href="#cb12-2" tabindex="-1"></a>Stata<span class="sc">:</span> regress y x1 x2, robust</span>
+<span id="cb12-3"><a href="#cb12-3" tabindex="-1"></a>R<span class="sc">:</span>     fixest<span class="sc">::</span><span class="fu">feols</span>(y <span class="sc">~</span> x1 <span class="sc">+</span> x2, <span class="at">data =</span> data, <span class="at">vcov =</span> <span class="st">"hetero"</span>)</span>
+<span id="cb12-4"><a href="#cb12-4" tabindex="-1"></a><span class="co"># Note: Match fixest covariance small-sample corrections and singleton handling with Stata; the same formula does not guarantee identical standard errors or retained observations.</span></span>
+<span id="cb12-5"><a href="#cb12-5" tabindex="-1"></a></span>
+<span id="cb12-6"><a href="#cb12-6" tabindex="-1"></a><span class="co"># 17 broader regress examples. Browse the family: findit(regress)</span></span></code></pre></div>
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="reference/findit.html">findit</a></span><span class="op">(</span><span class="st">"egen rowmean"</span><span class="op">)</span></span></code></pre></div>
+<div class="sourceCode" id="cb14"><pre class="sourceCode R"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" tabindex="-1"></a><span class="co"># Average available values across columns [tidystata]</span></span>
+<span id="cb14-2"><a href="#cb14-2" tabindex="-1"></a>Stata<span class="sc">:</span> egen z <span class="ot">=</span> <span class="fu">rowmean</span>(x y)</span>
+<span id="cb14-3"><a href="#cb14-3" tabindex="-1"></a>R<span class="sc">:</span>     <span class="fu">mutate</span>(data, <span class="at">z =</span> <span class="fu">row_mean</span>(x, y))</span>
+<span id="cb14-4"><a href="#cb14-4" tabindex="-1"></a></span>
+<span id="cb14-5"><a href="#cb14-5" tabindex="-1"></a><span class="co"># 70 broader egen examples. Browse the family: findit(egen)</span></span></code></pre></div>
+<p>A general query such as <code>findit(egen)</code> lists related operations. You can also enter a complete command, such as <code>findit("tab sex region, row")</code>. See <a href="https://socimh.github.io/tidystata/articles/coming-from-stata.html">Coming from Stata</a> for the full command reference.</p>
 </div>
 <div class="section level2">
 <h2 id="learn-more">Learn more<a class="anchor" aria-label="anchor" href="#learn-more"></a>

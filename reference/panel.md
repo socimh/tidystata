@@ -59,10 +59,11 @@ stata_diff(x, n = 1L, time, delta = 1, unit = NULL, id = NULL)
     period in level order, so an unused level is a gap.
 
   Missing times give missing results, except for zero-order differences.
-  Text and unordered factors are not accepted, because their sorted
-  order need not be the time order (`"W10"` sorts before `"W2"`);
-  convert them first, for example with `as.numeric(as.character(year))`
-  or `factor(wave, levels, ordered = TRUE)`.
+  An infinite time has no earlier or later period. Text and unordered
+  factors are not accepted, because their sorted order need not be the
+  time order (`"W10"` sorts before `"W2"`); convert them first, for
+  example with `as.numeric(as.character(year))` or
+  `factor(wave, levels, ordered = TRUE)`.
 
 - delta:
 

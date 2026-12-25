@@ -136,7 +136,7 @@ For a single-choice factor,
 [`tab()`](https://socimh.github.io/tidystata/reference/tab.md) and its
 relatives accept `.drop = FALSE` to keep declared but unobserved
 categories with zero counts. For a sparse two-by-two table, use
-`tab2(travel, bus, walk, .fisher = TRUE)`. The exact test removes zero
+`tab2(travel, bus, walk, .exact = TRUE)`. The exact test removes zero
 margins. If missing categories make the table larger than 2×2, use
 `.missing = FALSE` for a complete-case test.
 
@@ -163,8 +163,7 @@ default. To compare only participants who answered, use
 To compare satisfaction within each centre, use row percentages. Each
 row includes missing responses. The bottom row gives the distribution
 across all centres. Use `.pct = "column"` to compare centres within each
-response or `.pct = "overall"` for each cell’s share of all
-observations.
+response or `.pct = "cell"` for each cell’s share of all observations.
 
 ``` r
 
@@ -373,9 +372,9 @@ available on the returned table:
 
 attr(association, "chi2")
 #> # A tibble: 1 × 5
-#>   statistic    df p_value cramers_v     n
-#>       <dbl> <int>   <dbl>     <dbl> <int>
-#> 1     0.476     2   0.788     0.199    12
+#>   statistic    df     p cramers_v     n
+#>       <dbl> <int> <dbl>     <dbl> <int>
+#> 1     0.476     2 0.788     0.199    12
 ```
 
 This tiny teaching sample has small expected cell counts, so use the

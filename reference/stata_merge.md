@@ -2,8 +2,8 @@
 
 `stata_merge()` joins `using` onto `.data` like Stata's `merge`. It
 checks the stated key relationship first, keeps master, using and
-matched rows by default, reports how many rows fell into each group, and
-records the result in a `.merge` column (Stata's `_merge`).
+matched rows by default, reports how many rows it kept in each group,
+and records the result in a `.merge` column (Stata's `_merge`).
 
 ## Usage
 
@@ -66,7 +66,9 @@ stata_merge(
 
 - report:
 
-  If `TRUE` (default), print the match report as a message.
+  If `TRUE` (default), print the match report as a message. As in Stata,
+  groups excluded by `keep` are reported as 0. If an `assert` check
+  fails, the report counts every group.
 
 ## Value
 

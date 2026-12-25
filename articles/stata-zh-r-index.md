@@ -1995,8 +1995,6 @@ R 函数按包分组。已关联的 Stata
 - [`print_interval()`](https://socimh.github.io/tidystata/reference/special-print.md)
   —
   单次打印近似等间隔行，不插入分隔行；不可见地返回完整输入，不改变已有预览偏好
-- [`profile_data()`](https://socimh.github.io/tidystata/reference/profile_data.md)
-  — 按变量类型汇总并报告非缺失和缺失个数
 - [`pwcorr()`](https://socimh.github.io/tidystata/reference/corr.md) —
   默认使用成对完整样本计算 Pearson 或 Spearman 相关；.listwise
   使用同一完整样本并保留 p 值，可在各组内做 Bonferroni 或 Sidak 校正

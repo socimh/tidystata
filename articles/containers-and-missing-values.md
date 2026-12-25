@@ -35,19 +35,19 @@ survey |> tab(satisfied)
 #> 3 NA            1      25   100  NA        NA
 ```
 
-With tibble inputs, the `tab`, `summ`, `codebook` and `variables`
-families return tibbles, including tables inside lists. Base data frames
-and data.table inputs retain their respective table class where
-supported. Other subclasses are not reconstructed on newly shaped
-tables; data.table summaries do not retain keys or indexes.
+With tibble inputs, tables are tibbles, including tables inside lists.
+This applies to every function that returns a new table, such as
+[`tab()`](https://socimh.github.io/tidystata/reference/tab.md),
+[`summ()`](https://socimh.github.io/tidystata/reference/summ.md),
+[`codebook()`](https://socimh.github.io/tidystata/reference/codebook.md),
+[`misstable()`](https://socimh.github.io/tidystata/reference/misstable.md),
+[`pwcorr()`](https://socimh.github.io/tidystata/reference/corr.md) and
+[`duplicates_report()`](https://socimh.github.io/tidystata/reference/keys.md).
+Base data frames and data.table inputs retain their respective table
+class where supported. Other subclasses are not reconstructed on newly
+shaped tables; data.table summaries do not retain keys or indexes.
 
-[`corr()`](https://socimh.github.io/tidystata/reference/corr.md),
-[`pwcorr()`](https://socimh.github.io/tidystata/reference/corr.md),
-[`spearman()`](https://socimh.github.io/tidystata/reference/corr.md),
-[`misstable()`](https://socimh.github.io/tidystata/reference/misstable.md)
-and
-[`duplicates_report()`](https://socimh.github.io/tidystata/reference/keys.md)
-always return tibbles. Functions designed to return vectors, such as
+Functions designed to return vectors, such as
 [`ds()`](https://socimh.github.io/tidystata/reference/names.md) and
 [`row_mean()`](https://socimh.github.io/tidystata/reference/row_egen.md),
 still return vectors.
@@ -101,7 +101,8 @@ Output options vary by function:
 `.type` argument. Multiple-pair or explicitly grouped
 [`tab2()`](https://socimh.github.io/tidystata/reference/tab.md)/[`fre2()`](https://socimh.github.io/tidystata/reference/tab.md)
 calls still return lists: `.type` controls each table inside.
-Correlations use `.wide` for layout; both layouts are tibbles.
+Correlations use `.wide` for layout; both layouts keep the input’s table
+class.
 
 ## Separate grouping keys from measurements
 
@@ -126,8 +127,8 @@ groups unless `.by` replaces them. Their results are ungrouped.
 Cross-tabulations require an explicit `.by` to split by group.
 
 In summaries, `.missing = FALSE` drops missing grouping keys. Numeric
-calculations always omit missing measured values. Tabulation percentages
-use a 0-100 scale, while summary `valid_pct` uses 0-1. The dedicated
+calculations always omit missing measured values. Percentages always use
+a 0-100 scale, including `valid_pct` in summaries. The dedicated
 [tab](https://socimh.github.io/tidystata/articles/tabulation.md) and
 [summ](https://socimh.github.io/tidystata/articles/summary-statistics.md)
 articles demonstrate the denominators.
@@ -237,9 +238,9 @@ separate <- visits |> summ(.stat = c("n", "mean", "sd"))
 
 separate[["date"]]
 #> # A tibble: 1 × 5
-#>   name  type      n mean       sd           
-#>   <chr> <chr> <int> <chr>      <drtn>       
-#> 1 day   date      2 2026-09-02 1.414214 days
+#>   variable type      n mean       sd           
+#>   <chr>    <chr> <int> <chr>      <drtn>       
+#> 1 day      date      2 2026-09-02 1.414214 days
 ```
 
 The numeric table keeps numeric statistics. In combined
