@@ -182,14 +182,14 @@ test_that("tables and key identity reproduce Stata missing categories", {
   expect_equal(misstable(d, s)$miss_n, boundary[["empty_string"]])
   expect_equal(as_dummy(d, s, .names = "index")$s_1[3], boundary[["dummy"]])
   m <- data.frame(x = c(0, 1, 1, rep(NA, 6)), y = c(0, 1, 0, rep(1, 6)))
-  complete <- tab2(m, x, y, .chi2 = TRUE, .fisher = TRUE, .missing = FALSE)
+  complete <- tab2(m, x, y, .chi2 = TRUE, .exact = TRUE, .missing = FALSE)
   expect_message(
     inclusive <- tab2(m, x, y, .chi2 = TRUE),
     "Missing categories are included"
   )
   expect_equal(attr(complete, "chi2")$n, 3)
   expect_equal(attr(inclusive, "chi2")$n, 9)
-  expect_error(tab2(m, x, y, .fisher = TRUE), "missing = FALSE")
+  expect_error(tab2(m, x, y, .exact = TRUE), "missing = FALSE")
   expect_message(fre2(m, x, y, .chi2 = TRUE), "Missing categories are included")
   expect_stata_cells(
     attr(complete, "chi2")$p_value,
@@ -197,7 +197,7 @@ test_that("tables and key identity reproduce Stata missing categories", {
     TRUE
   )
   expect_stata_cells(
-    attr(complete, "fisher")$p_value,
+    attr(complete, "exact")$p_value,
     boundary[["fisher"]],
     TRUE
   )

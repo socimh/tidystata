@@ -1,0 +1,79 @@
+# Exported functions and their arguments, approved by the maintainer.
+# Do not add a name before the maintainer has agreed to it.
+%>%: lhs rhs
+as_character: x
+as_dummy: .data ... .names .remove
+as_numeric: x ignore
+assert: .data ... .by
+browse: .data ...
+capture: x quiet
+codebook: .data ... .detail
+corr: .data ... .by .wide .wt .wt_type
+cut_breaks: x breaks labels right
+cut_length: x n labels
+cut_quantile: x n labels method wt
+decode: x
+destring: x ignore
+ds: .data ... .type
+duplicates_drop: .data ... .force
+duplicates_list: .data ...
+duplicates_report: .data ...
+duplicates_tag: .data ... .name
+encode: x
+findit: command ...
+findit_clip:
+findit_selection:
+fre: .data ... .by .desc .type .group_order .wt .wt_type .drop .missing
+fre1: .data ... .by .desc .type .group_order .wt .wt_type .drop .missing
+fre2: .data ... .by .flip .type .wt .wt_type .chi2 .pct .drop .exact .missing
+is_first: ... .missing
+isid: .data ... .missing
+misstable: .data ... .by .patterns .all
+mrtab: .data ... .by .wt .wt_type .include
+mvdecode: x mv
+mvencode: x mv
+na_if_value: x value
+pc: x prop
+preview: .data style n
+preview_headtail: .data n
+preview_interval: .data n
+print_headtail: .data n width ... max_extra_cols max_footer_lines
+print_interval: .data n width ... max_extra_cols max_footer_lines
+pwcorr: .data ... .by .method .wide .wt .wt_type .listwise .adjust
+recode: x ... .default
+row_max: ... .values na.rm
+row_mean: ... na.rm .min_n
+row_median: ... na.rm
+row_min: ... .values na.rm
+row_miss: ...
+row_non_miss: ...
+row_nvals: ... .missing
+row_sd: ... na.rm
+row_sum: ... na.rm
+row_unique: ...
+row_var: ... na.rm
+select_or_transmute: .data ...
+set_seed: x seed
+spearman: .data ... .by .pairwise .wide .adjust
+stata_diff: x n time delta unit id
+stata_lag: x n time delta unit id
+stata_lead: x n time delta unit id
+stata_merge: .data using relationship by keep assert generate report
+stata_recode: x ... .default
+std: x mean sd
+summ: .data ... .by .keep_all .detail .stat .missing .name .type .duration_format .sort .drop_empty .wt .wt_type
+tab: .data ... .by .desc .group_order .total .wt .wt_type .drop .missing
+tab1: .data ... .by .desc .type .group_order .total .wt .wt_type .drop .missing
+tab2: .data ... .by .flip .total .type .wt .wt_type .chi2 .pct .drop .exact .missing
+tab_gen: .data ... .names .remove
+tabstat: .data ... .by .keep_all .detail .stat .missing .name .type .duration_format .sort .drop_empty .wt .wt_type
+timer: x on_error
+tostring: x
+unpreview: .data
+value_if_na: x value
+var_type: x abbr
+var_unit: x
+variables: .data ...
+variables_search: .data string ...
+varlist: string ignore_case vars
+xtile: x n labels method wt

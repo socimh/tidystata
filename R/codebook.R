@@ -3,9 +3,8 @@
 #' Inspect the types, observed counts, distinct observed values, and variable
 #' labels of a dataset or selected columns.
 #'
-#' @param .detail Include `miss_n` and `miss_pct` (0–100) before `unique`.
-#'   Defaults to `TRUE`.
-#'   The percentage is missing for zero rows.
+#' @param .detail If `TRUE`, add statistics that suit each variable's type, as
+#'   described under Detailed statistics. Defaults to `FALSE`.
 #' @param .data A data frame, tibble, or data.table.
 #' @param ... <[`tidy-select`][dplyr_tidy_select]> or
 #'   <[`data-masking`][args_data_masking]> Columns to select or compute with
@@ -14,14 +13,20 @@
 #'
 #' @returns An ungrouped table with one row per selected variable, in selection
 #'   order, with `variable`, `type`, `n` (observed values), `miss_n`,
-#'   `miss_pct`, and `unique` (distinct observed values). A `label` column is included when labels are
-#'   available. Empty or entirely missing columns have zero counts; selecting no
+#'   `miss_pct` (0–100), and `unique` (distinct observed values). A `label`
+#'   column is included when labels are available. `.detail = TRUE` adds typed
+#'   statistic columns after `unique`. The missing percentage is `NA` for zero
+#'   rows. Empty or entirely missing columns have zero counts; selecting no
 #'   columns returns zero rows with the same schema. The input's data.frame,
 #'   tibble, or data.table container and
 #'   supported preview settings are preserved; other subclasses are not
 #'   reconstructed.
 #'
 #' @details
+#' The default is a short table that is easy to filter and join, similar to
+#' Stata's `codebook, compact`. Use `.detail = TRUE` for statistics closer to
+#' Stata's full `codebook`.
+#'
 #' **Counting**
 #'
 #' * Counts ignore existing groups. Data are ungrouped before selection, so
@@ -38,6 +43,25 @@
 #'   Unlabelled variables receive `NA` when a label column is present.
 #' * Units are appended to `type` when available.
 #'
+#' **Detailed statistics**
+#'
+#' With `.detail = TRUE`, each statistic has its own typed column, and columns
+#' for variable types that do not occur are omitted. A statistic that does not
+#' apply to a variable is `NA`. All statistics exclude missing observations.
+#'
+#' * Numeric variables: `mean`, `sd`, `min`, `median` and `max`.
+#' * Factors, haven-labelled variables and strings: the most frequent value
+#'   (`top`) and its count (`top_n`). Ties use the first value in category
+#'   order.
+#' * Strings: the number of empty strings (`empty`), and the shortest and
+#'   longest observed length (`min_length`, `max_length`).
+#' * Logical variables: counts and percentages of observed rows (`true_n`,
+#'   `false_n`, `true_pct`, `false_pct`).
+#' * Dates and datetimes: separate ranges (`date_min`, `date_max`,
+#'   `datetime_min`, `datetime_max`). Datetimes display in UTC.
+#'
+#' Other types show only the standard columns.
+#'
 #' **Parallel processing**
 #'
 #' Wide integer data can use OpenMP when available. The default uses one
@@ -52,7 +76,8 @@
 #' # All variables
 #' codebook(lifeexp)
 #'
-#' codebook(lifeexp, .detail = FALSE)
+#' # Add statistics for each variable's type
+#' codebook(lifeexp, .detail = TRUE)
 #'
 #' # Selected variables
 #' codebook(lifeexp, 1:4)
@@ -68,7 +93,7 @@
 #' codebook(starwars, ends_with("color"))
 #' @family inspection functions
 #' @export
-codebook <- function(.data, ..., .detail = TRUE) {
+codebook <- function(.data, ..., .detail = FALSE) {
   if (!missing(.detail)) {
     check_bool(.detail)
   }
@@ -79,8 +104,15 @@ codebook <- function(.data, ..., .detail = TRUE) {
   if (!missing(...)) {
     .data <- select_or_transmute(.data, ...)
   }
-  batch <- codebook_batch(.data, FALSE)
-  table_restore(codebook_table(.data, .detail, batch), template)
+  # A noLD build of base R accumulates SD in double. Keep the native count
+  # batch and use the same numeric calculations as for narrow data.
+  full <- .detail && isTRUE(.Machine$sizeof.longdouble > 0)
+  batch <- codebook_batch(.data, full)
+  out <- codebook_table(.data, batch)
+  if (.detail && ncol(.data)) {
+    out <- dplyr::bind_cols(out, codebook_stats(.data, if (full) batch))
+  }
+  table_restore(out, template)
 }
 
 codebook_batch <- function(data, full) {
@@ -101,19 +133,16 @@ codebook_batch <- function(data, full) {
   list(index = index, values = integer_profiles(data[index], full))
 }
 
-codebook_table <- function(.data, .detail, batch) {
+codebook_table <- function(.data, batch) {
   if (ncol(.data) == 0L) {
-    out <- tibble::tibble(
+    return(tibble::tibble(
       variable = character(),
       type = character(),
-      n = integer()
-    )
-    if (.detail) {
-      out$miss_n <- integer()
-      out$miss_pct <- double()
-    }
-    out$unique <- integer()
-    return(out)
+      n = integer(),
+      miss_n = integer(),
+      miss_pct = double(),
+      unique = integer()
+    ))
   }
 
   # Collect scalar metadata first, then construct the result once.
@@ -139,19 +168,17 @@ codebook_table <- function(.data, .detail, batch) {
   measured <- !is.na(unit)
   type[measured] <- paste0(type[measured], " [", unit[measured], "]")
   variables <- names(.data)
+  size <- nrow(.data)
+  n <- column("n", 0L, batch$values[[1L]])
+  miss_n <- size - n
   out <- tibble::tibble(
     variable = variables,
     type = type,
-    n = column("n", 0L, batch$values[[1L]]),
+    n = n,
+    miss_n = miss_n,
+    miss_pct = if (size) miss_n / size * 100 else NA_real_,
     unique = column("unique", 0L, batch$values[[2L]])
   )
-
-  if (.detail) {
-    size <- nrow(.data)
-    out$miss_n <- size - out$n
-    out$miss_pct <- if (size) out$miss_n / size * 100 else NA_real_
-    out <- dplyr::relocate(out, "miss_n", "miss_pct", .before = "unique")
-  }
   labels <- variable_labels(.data)
   if (any(!is.na(labels))) {
     out$label <- unname(labels[out$variable])

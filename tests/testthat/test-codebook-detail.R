@@ -4,12 +4,23 @@ test_that("detailed codebooks preserve selection and default schemas", {
   expect_equal(z$miss_n, c(1, 1))
   expect_equal(z$miss_pct, c(50, 50))
   expect_identical(z[names(codebook(d))], codebook(d))
+  expect_named(
+    z,
+    c(
+      names(codebook(d)),
+      c("mean", "sd", "min", "median", "max", "top", "top_n"),
+      c("empty", "min_length", "max_length")
+    )
+  )
   expect_true(all(is.na(codebook(d[0, ], .detail = TRUE)$miss_pct)))
-  expect_equal(ncol(codebook(d, dplyr::starts_with("zzz"), .detail = TRUE)), 6)
+  expect_identical(
+    codebook(d, dplyr::starts_with("zzz"), .detail = TRUE),
+    codebook(d, dplyr::starts_with("zzz"))
+  )
   expect_error(codebook(d, .detail = 1), "logical|TRUE")
 })
 
-test_that("mixed profiles retain typed ranges and respect categorical order", {
+test_that("detailed codebooks retain typed ranges and respect categorical order", {
   d <- tibble::tibble(
     x = c(2, NA, 4),
     f = factor(c("a", "b", NA), levels = c("b", "a")),
@@ -19,7 +30,7 @@ test_that("mixed profiles retain typed ranges and respect categorical order", {
     stamp = as.POSIXct("2020-01-01", tz = "UTC") + 1:3,
     code = haven::labelled_spss(c(1, 1, 9), c(Yes = 1), na_values = 9)
   )
-  z <- profile_data(dplyr::group_by(d, f))
+  z <- codebook(dplyr::group_by(d, f), .detail = TRUE)
   expect_false(dplyr::is_grouped_df(z))
   expect_identical(z$variable, names(d))
   expect_equal(z$mean, c(3, rep(NA_real_, 6)))
@@ -33,12 +44,12 @@ test_that("mixed profiles retain typed ranges and respect categorical order", {
   expect_equal(z$true_pct[4], 50)
   expect_identical(z$date_min[5], d$day[1])
   expect_equal(z$datetime_max[6], d$stamp[3])
-  expect_equal(nrow(profile_data(d, dplyr::starts_with("zzz"))), 0)
-  expect_true(all(is.na(profile_data(d[0, ])$mean)))
-  expect_equal(profile_data(d, doubled = x * 2)$mean, 6)
+  expect_identical(names(codebook(d[0, ], .detail = TRUE)), names(z))
+  expect_true(all(is.na(codebook(d[0, ], .detail = TRUE)$mean)))
+  expect_equal(codebook(d, doubled = x * 2, .detail = TRUE)$mean, 6)
 })
 
-test_that("batch profiles agree with narrow profiles in mixed surveys", {
+test_that("wide codebooks agree with narrow ones in mixed surveys", {
   d <- data.frame(
     value = c(1L, NA, -2147483647L, 2147483647L, 2L),
     blank = rep(NA_integer_, 5),
@@ -50,12 +61,33 @@ test_that("batch profiles agree with narrow profiles in mixed surveys", {
   )
   attr(d$value, "label") <- "Measurement"
   wide <- d[rep(seq_along(d), 40L)]
-  for (fun in list(profile_data, codebook)) {
+  detailed <- function(data) codebook(data, .detail = TRUE)
+  for (fun in list(detailed, codebook)) {
     expect_identical(fun(wide)[seq_along(d), ], fun(d))
     expect_identical(fun(wide[0L, ])[seq_along(d), ], fun(d[0L, ]))
   }
+})
+
+test_that("detailed codebooks show only columns for types in the data", {
+  base <- names(codebook(data.frame(x = 1)))
+  extra <- function(...) {
+    setdiff(names(codebook(tibble::tibble(...), .detail = TRUE)), base)
+  }
+  expect_identical(extra(x = 1L), c("mean", "sd", "min", "median", "max"))
+  expect_identical(extra(x = NA_real_), c("mean", "sd", "min", "median", "max"))
+  expect_identical(extra(x = factor("a")), c("top", "top_n"))
   expect_identical(
-    codebook(wide, .detail = TRUE)[seq_along(d), ],
-    codebook(d, .detail = TRUE)
+    extra(x = haven::labelled(1, c(Yes = 1))),
+    c("top", "top_n")
+  )
+  expect_identical(
+    extra(x = TRUE),
+    c("true_n", "false_n", "true_pct", "false_pct")
+  )
+  expect_identical(extra(x = Sys.Date()), c("date_min", "date_max"))
+  expect_identical(extra(x = Sys.time()), c("datetime_min", "datetime_max"))
+  expect_identical(
+    extra(x = list(1), y = as.difftime(1, units = "mins")),
+    character()
   )
 })

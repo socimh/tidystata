@@ -454,13 +454,9 @@ for (.bad_names in list(c("same", "same"), c("a", ""), c("a", NA_character_))) {
 test_that("codebook reports completeness by default", {
   d <- data.frame(x = c(1, NA, 2, NA), y = c("", "a", "", "b"))
   out <- codebook(d)
-  expect_identical(out, codebook(d, .detail = TRUE))
+  expect_identical(out, codebook(d, .detail = FALSE))
   expect_named(out, c("variable", "type", "n", "miss_n", "miss_pct", "unique"))
   expect_equal(out$miss_n, c(2, 2))
   expect_equal(out$miss_pct, c(50, 50))
   expect_true(all(is.na(codebook(d[0, ])$miss_pct)))
-  expect_named(
-    codebook(d, .detail = FALSE),
-    c("variable", "type", "n", "unique")
-  )
 })

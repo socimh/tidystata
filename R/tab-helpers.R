@@ -831,7 +831,7 @@ tab2_percent <- function(out, pct, total) {
     pct,
     row = if (total) cells[, cols] else rowSums(cells),
     column = if (total) cells[rows, ] else colSums(cells),
-    overall = if (total) cells[rows, cols] else sum(cells)
+    cell = if (total) cells[rows, cols] else sum(cells)
   )
   base[base == 0] <- NA_real_
   for (j in seq_len(cols)) {

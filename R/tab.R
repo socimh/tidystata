@@ -71,14 +71,14 @@
 #'   zero counts. Within observed groups, declared axes cross with observed
 #'   combinations of other keys. Missing codes only appear when observed.
 #'   Expansion is limited to one million cells per expanded table.
-#' @param .fisher Report a two-sided Fisher exact test. After removing
+#' @param .exact Report a two-sided Fisher exact test. After removing
 #'   zero margins, each table must be 2 by 2. Use unweighted data or whole
 #'   frequency weights. As for `.chi2`, visible missing categories count.
 #'   Stata also supports exact tests of larger tables.
-#'   The `"fisher"` attribute contains `p_value`, the conditional `odds_ratio`
+#'   The `"exact"` attribute contains `p_value`, the conditional `odds_ratio`
 #'   and 95% limits `conf_low` and `conf_high`. Flextables use a footer.
 #' @param .pct For wide tables, return counts (`"none"`, the default) or
-#'   numeric percentages of the displayed `"row"`, `"column"`, or `"overall"`
+#'   numeric percentages of the displayed `"row"`, `"column"`, or `"cell"`
 #'   table total, on a 0–100 scale.
 #' @param .chi2 If `TRUE`, report Pearson's chi-square test and Cramer's V for
 #'   cross-tabulations. Analytic weights are not supported for this test.
@@ -181,7 +181,7 @@
 #' by the corresponding total after `.flip` and sample selection.
 #' Zero denominators give `NA`. With margins, row percentages show the overall
 #' column distribution in the bottom row. Column percentages show the overall
-#' row distribution in the last column. Overall percentages use the grand
+#' row distribution in the last column. Cell percentages use the grand
 #' total throughout. Tests always use counts before adding margins.
 #'
 #' With `.chi2 = TRUE`, Pearson's chi-square test uses the
@@ -247,7 +247,7 @@
 #' attr(result, "chi2")
 #'
 #' trial <- data.frame(arm = rep(1:2, each = 4), yes = c(1, 1, 1, 0, 1, 0, 0, 0))
-#' tab2(trial, arm, yes, .fisher = TRUE)
+#' tab2(trial, arm, yes, .exact = TRUE)
 #'
 #' tab(factor(c("a", "a"), levels = c("a", "b")), .drop = FALSE)
 #'
@@ -526,9 +526,9 @@ tab2 <- function(
   .wt = NULL,
   .wt_type = c("frequency", "analytic"),
   .chi2 = FALSE,
-  .pct = c("none", "row", "column", "overall"),
+  .pct = c("none", "row", "column", "cell"),
   .drop = TRUE,
-  .fisher = FALSE,
+  .exact = FALSE,
   .missing = TRUE
 ) {
   local_wrapper_error_call()
@@ -538,8 +538,8 @@ tab2 <- function(
   check_bool(.flip)
   check_bool(.total)
   check_bool(.chi2)
-  if (!missing(.fisher)) {
-    check_bool(.fisher)
+  if (!missing(.exact)) {
+    check_bool(.exact)
   }
   if (!missing(.drop)) {
     check_bool(.drop)
@@ -568,10 +568,10 @@ tab2 <- function(
     !missing(...),
     group_vars
   )
-  if (.fisher && !is.null(weighted$weights)) {
+  if (.exact && !is.null(weighted$weights)) {
     w <- weighted$weights
     if (.wt_type == "analytic" || any(w != floor(w))) {
-      cli::cli_abort("{.arg .fisher} requires whole-number frequency weights.")
+      cli::cli_abort("{.arg .exact} requires whole-number frequency weights.")
     }
   }
   if (.chi2 && !is.null(weighted$weights) && .wt_type == "analytic") {
@@ -614,7 +614,7 @@ tab2 <- function(
       .chi2,
       .pct,
       .drop,
-      .fisher,
+      .exact,
       .missing,
       .wt_type
     ))
@@ -624,7 +624,7 @@ tab2 <- function(
   labels <- tab2_group_labels(groups$keys)
   out <- lapply(seq_along(groups$locs), function(i) {
     loc <- groups$locs[[i]]
-    if (.chi2 || .fisher) {
+    if (.chi2 || .exact) {
       cli::cli_inform("-> {labels[[i]]}")
     }
     rows <- vctrs::vec_slice(.data, loc)
@@ -643,7 +643,7 @@ tab2 <- function(
       .chi2,
       .pct,
       .drop,
-      .fisher,
+      .exact,
       .missing,
       .wt_type
     )
@@ -662,7 +662,7 @@ tab2_tables <- function(
   .chi2,
   .pct,
   .drop,
-  .fisher,
+  .exact,
   .missing,
   .wt_type
 ) {
@@ -678,14 +678,14 @@ tab2_tables <- function(
       .chi2,
       .pct,
       .drop,
-      .fisher,
+      .exact,
       .missing,
       .wt_type
     ))
   }
   pairs <- utils::combn(names(.data), 2L, simplify = FALSE)
   out <- lapply(pairs, function(pair) {
-    if (.chi2 || .fisher) {
+    if (.chi2 || .exact) {
       cli::cli_inform("-> tabulation of {pair[[1L]]} by {pair[[2L]]}")
     }
     pair_data <- dplyr::select(.data, dplyr::all_of(pair))
@@ -699,7 +699,7 @@ tab2_tables <- function(
       .chi2,
       .pct,
       .drop,
-      .fisher,
+      .exact,
       .missing,
       .wt_type
     )
@@ -732,9 +732,9 @@ fre2 <- function(
   .wt = NULL,
   .wt_type = c("frequency", "analytic"),
   .chi2 = FALSE,
-  .pct = c("none", "row", "column", "overall"),
+  .pct = c("none", "row", "column", "cell"),
   .drop = TRUE,
-  .fisher = FALSE,
+  .exact = FALSE,
   .missing = TRUE
 ) {
   tab2(
@@ -749,7 +749,7 @@ fre2 <- function(
     .chi2 = .chi2,
     .pct = rlang::arg_match(.pct),
     .drop = .drop,
-    .fisher = .fisher,
+    .exact = .exact,
     .missing = .missing
   )
 }
@@ -765,7 +765,7 @@ tab2_pair <- function(
   .chi2,
   .pct,
   .drop,
-  .fisher,
+  .exact,
   .missing,
   .wt_type
 ) {
@@ -783,13 +783,13 @@ tab2_pair <- function(
   out <- tab2_data(.data, weights, drop = .drop)
   test <- if (.chi2) xtab_chi2(out) else NULL
   test_missing <- .missing &&
-    ((!is.null(test) && !is.na(test$statistic)) || .fisher) &&
+    ((!is.null(test) && !is.na(test$statistic)) || .exact) &&
     any(vapply(
       .data,
       function(x) !is.list(x) && any(stata_missing(x)),
       logical(1)
     ))
-  exact <- if (.fisher) xtab_fisher(out, test_missing) else NULL
+  exact <- if (.exact) xtab_fisher(out, test_missing) else NULL
   if (test_missing) {
     note <- paste(
       "Missing categories are included in this test.",
@@ -825,7 +825,7 @@ tab2_pair <- function(
   }
   if (!is.null(exact)) {
     attr(exact, "text") <- NULL
-    attr(out, "fisher") <- exact
+    attr(out, "exact") <- exact
   }
   out
 }

@@ -343,7 +343,6 @@
 "predictions","marginaleffects","Predictions with standard errors","带标准误的预测值","margins"
 "print","base","Print an object","打印对象",""
 "print_labels","haven","Show value labels","显示数值标签","label list"
-"profile_data","tidystata","Summarize each variable by type with observed and missing counts","按变量类型汇总并报告非缺失和缺失个数",""
 "prop.table","base","Turn counts into proportions","把频数转为比例",""
 "prop.test","stats","Test of a proportion","比例检验",""
 "proportions","base","Turn a table into proportions","把表格转为比例","tabulate, row"

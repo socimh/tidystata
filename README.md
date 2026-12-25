@@ -58,7 +58,7 @@ codebook(lifeexp)
 #> 6 safewater Safe water               double          54     14    20.6      32
 ```
 
-`codebook()` includes missing counts and percentages. Use `profile_data(lifeexp)` for a summary tailored to each column’s type.
+`codebook()` includes missing counts and percentages. Use `codebook(lifeexp, .detail = TRUE)` to add statistics that suit each column’s type.
 
 ### summ(): summary statistics
 
@@ -172,7 +172,7 @@ tab(lifeexp, lexp) |> print_interval()
 #> # show all rows.
 ```
 
-For row percentages use `fre2(lifeexp_tab, region, lexp_70, .pct = "row")`. Use `.drop = FALSE` to retain unused categories, or `.fisher = TRUE` for an exact test on a two-by-two table. For select-all questions, `mrtab(d, q1:q5)` reports percentages of respondents and of selections. Its default denominator counts people who selected at least one option. Use `.include = TRUE` to count people who answered but selected none.
+For row percentages use `fre2(lifeexp_tab, region, lexp_70, .pct = "row")`. Use `.drop = FALSE` to retain unused categories, or `.exact = TRUE` for an exact test on a two-by-two table. For select-all questions, `mrtab(d, q1:q5)` reports percentages of respondents and of selections. Its default denominator counts people who selected at least one option. Use `.include = TRUE` to count people who answered but selected none.
 
 `tab()` and `tab2()` include missing responses by default. Set `.missing = FALSE` for a complete-case table. Frequency weights must be integers. Zero weights exclude observations.
 

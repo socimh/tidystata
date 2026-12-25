@@ -4,7 +4,7 @@ test_that("percentage bases and margins use raw counts after flipping", {
   expected <- list(
     row = rbind(c(100, 0, 100), c(50, 50, 100), c(80, 20, 100)),
     column = rbind(c(75, 0, 60), c(25, 100, 40), c(100, 100, 100)),
-    overall = rbind(c(60, 0, 60), c(20, 20, 40), c(80, 20, 100))
+    cell = rbind(c(60, 0, 60), c(20, 20, 40), c(80, 20, 100))
   )
   for (base in names(expected)) {
     z <- fre2(d, a, b, .pct = base)
@@ -30,7 +30,7 @@ test_that("weighted bases distinguish empty cells from undefined percentages", {
   expect_equal(z[[3]], c(75, 75))
   expect_equal(z$total, c(100, 100))
   d <- d[1:3, ]
-  for (base in c("row", "column", "overall")) {
+  for (base in c("row", "column", "cell")) {
     x <- fre2(d, a, b, .wt = w, .pct = base)
     y <- fre2(d, a, b, .wt = w * 7, .wt_type = "analytic", .pct = base)
     expect_equal(x, y)
@@ -60,7 +60,7 @@ test_that("pairs, missing keys and displayed missing values have local bases", {
   expect_s3_class(z[[1]][[1]], "tbl_df")
   expect_identical(tab2(d[0, ], a, b, .pct = "row"), tab2(d[0, ], a, b))
   expect_identical(
-    tab2(d, dplyr::starts_with("absent"), .pct = "overall"),
+    tab2(d, dplyr::starts_with("absent"), .pct = "cell"),
     tab2(d, dplyr::starts_with("absent"))
   )
 })
@@ -70,7 +70,7 @@ test_that("percentages preserve labels, containers and count-based tests", {
   attr(d$a, "labels") <- c(First = 1, Second = 2)
   expect_message(x <- fre2(d, a, b, .wt = w, .chi2 = TRUE), "Pearson")
   expect_message(
-    y <- fre2(d, a, b, .wt = w, .chi2 = TRUE, .pct = "overall"),
+    y <- fre2(d, a, b, .wt = w, .chi2 = TRUE, .pct = "cell"),
     "Pearson"
   )
   expect_identical(attr(x, "chi2"), attr(y, "chi2"))

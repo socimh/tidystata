@@ -46,9 +46,9 @@ tab2(
   .wt = NULL,
   .wt_type = c("frequency", "analytic"),
   .chi2 = FALSE,
-  .pct = c("none", "row", "column", "overall"),
+  .pct = c("none", "row", "column", "cell"),
   .drop = TRUE,
-  .fisher = FALSE,
+  .exact = FALSE,
   .missing = TRUE
 )
 
@@ -61,9 +61,9 @@ fre2(
   .wt = NULL,
   .wt_type = c("frequency", "analytic"),
   .chi2 = FALSE,
-  .pct = c("none", "row", "column", "overall"),
+  .pct = c("none", "row", "column", "cell"),
   .drop = TRUE,
-  .fisher = FALSE,
+  .exact = FALSE,
   .missing = TRUE
 )
 
@@ -165,14 +165,14 @@ cross-tabulation. Defaults to \code{FALSE}.}
 cross-tabulations. Analytic weights are not supported for this test.}
 
 \item{.pct}{For wide tables, return counts (\code{"none"}, the default) or
-numeric percentages of the displayed \code{"row"}, \code{"column"}, or \code{"overall"}
+numeric percentages of the displayed \code{"row"}, \code{"column"}, or \code{"cell"}
 table total, on a 0–100 scale.}
 
-\item{.fisher}{Report a two-sided Fisher exact test. After removing
+\item{.exact}{Report a two-sided Fisher exact test. After removing
 zero margins, each table must be 2 by 2. Use unweighted data or whole
 frequency weights. As for \code{.chi2}, visible missing categories count.
 Stata also supports exact tests of larger tables.
-The \code{"fisher"} attribute contains \code{p_value}, the conditional \code{odds_ratio}
+The \code{"exact"} attribute contains \code{p_value}, the conditional \code{odds_ratio}
 and 95\% limits \code{conf_low} and \code{conf_high}. Flextables use a footer.}
 }
 \value{
@@ -295,7 +295,7 @@ For each pair and group, \code{.pct} divides counts (weighted when requested)
 by the corresponding total after \code{.flip} and sample selection.
 Zero denominators give \code{NA}. With margins, row percentages show the overall
 column distribution in the bottom row. Column percentages show the overall
-row distribution in the last column. Overall percentages use the grand
+row distribution in the last column. Cell percentages use the grand
 total throughout. Tests always use counts before adding margins.
 
 With \code{.chi2 = TRUE}, Pearson's chi-square test uses the
@@ -359,7 +359,7 @@ result <- tab2(lifeexp, region, high = lexp >= 70, .chi2 = TRUE)
 attr(result, "chi2")
 
 trial <- data.frame(arm = rep(1:2, each = 4), yes = c(1, 1, 1, 0, 1, 0, 0, 0))
-tab2(trial, arm, yes, .fisher = TRUE)
+tab2(trial, arm, yes, .exact = TRUE)
 
 tab(factor(c("a", "a"), levels = c("a", "b")), .drop = FALSE)
 

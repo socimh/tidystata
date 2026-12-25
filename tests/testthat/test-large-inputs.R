@@ -31,14 +31,14 @@ test_that("wide profile columns retain the narrow profile schema and values", {
     missing = rep(NA_integer_, 4)
   )
   data <- a[rep(seq_along(a), 52L)]
-  z <- profile_data(data)
-  expected <- profile_data(a)
+  z <- codebook(data, .detail = TRUE)
+  expected <- codebook(a, .detail = TRUE)
   expect_identical(z[seq_along(a), ], expected)
   expect_identical(z$top, rep(expected$top, 52L))
   expect_identical(z$sd, rep(expected$sd, 52L))
   expect_identical(
-    profile_data(data[0L, ])[seq_along(a), ],
-    profile_data(a[0L, ])
+    codebook(data[0L, ], .detail = TRUE)[seq_along(a), ],
+    codebook(a[0L, ], .detail = TRUE)
   )
 })
 

@@ -79,10 +79,10 @@ This version is under development.
 * Large grouped summaries, Pearson correlations, missingness tables and
   quantile bins use faster calculations. Optional OpenMP support speeds up
   large grouped summaries, listwise Pearson correlations and wide integer
-  codebooks and profiles. The default
+  codebooks. The default
   remains one thread. Set `options(tidystata.threads = 2L)` through `6L`
   to request additional threads.
-* `profile_data()` and `codebook()` process wide integer datasets in batches.
+* `codebook()` processes wide integer datasets in batches.
   Panel shifts use direct lookup for compact, interleaved panels.
   `destring()`, `tostring()` and `encode()` avoid repeated work on large inputs.
 
@@ -98,10 +98,10 @@ This version is under development.
   become missing. Use `labels = NULL` for lower endpoints or `labels = FALSE`
   for zero-based codes. Explicit left-closed boundaries must be strictly
   increasing. Quantile bins now accept constants and check group limits.
-* `codebook()` includes missing counts and percentages by default. Use
-  `.detail = FALSE` to get the previous compact columns.
-* Empty strings count as missing in tables, indicators, codebooks, profiles
-  and row counts. Stata missing tags remain distinct in groups, tabulations,
+* `codebook()` includes missing counts and percentages (`miss_n` and
+  `miss_pct`) before `unique`.
+* Empty strings count as missing in tables, indicators, codebooks and
+  row counts. Stata missing tags remain distinct in groups, tabulations,
   duplicate checks, merge keys, panel IDs and row categories.
 * Weighted Pearson correlations use Stata's centering.
 * `destring()` reads factor levels as it reads text. Levels such as `""`
@@ -113,21 +113,22 @@ This version is under development.
 * `findit()` adds survey table recipes for cell, row and column proportions.
   The survey-analysis vignette compares survey and srvyr estimates with Stata.
 
-* `profile_data()` reports typed numeric, categorical, text, logical and
-  calendar summaries in one table.
+* `codebook(.detail = TRUE)` adds statistics that suit each variable's type:
+  numeric summaries, the most frequent category, text lengths, logical
+  shares and calendar ranges.
 * Use `.missing = FALSE` to omit missing responses from frequency tables
   and their tests, or to exclude missing group keys in `tabstat()`.
   Two-way tests report when they include missing categories.
 * `mrtab()` reports multiple selections by respondent and by response.
   By default a respondent must select at least one item. Set `.include = TRUE`
   to count respondents who answered at least one item, including nonselections.
-* `tab2()` and `fre2()` offer two-sided Fisher tests for 2×2 tables with
-  `.fisher = TRUE`.
+* `tab2()` and `fre2()` offer two-sided Fisher exact tests for 2×2 tables
+  with `.exact = TRUE`, named after the `exact` option of Stata's `tabulate`.
 * `tab()` and related functions keep unused levels and labelled categories
   with `.drop = FALSE`.
 
-* `tab2()` and `fre2()` accept `.pct` for row, column or overall percentages.
-  Counts remain the default.
+* `tab2()` and `fre2()` accept `.pct = "row"`, `"column"` or `"cell"`, after
+  the options of Stata's `tabulate`. Counts remain the default.
 
 * `stata_lag()`, `stata_lead()` and `stata_diff()` accept an optional `id`
   vector for processing several panels in one call.

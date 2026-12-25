@@ -253,8 +253,7 @@ corr(survey, income, score1, score2)
 options(previous)
 ```
 
-On builds with OpenMP, `profile_data()` and `codebook()` can also process
-ordinary integer columns in parallel for wide surveys with at least 256
+On builds with OpenMP, `codebook()` can also process ordinary integer columns in parallel for wide surveys with at least 256
 columns and up to 4,096 rows. Labelled items and dates keep their
 class-specific handling.
 
